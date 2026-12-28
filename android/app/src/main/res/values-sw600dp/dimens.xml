@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tablets and unfolded foldables -->
+<resources>
+    <dimen name="page_margin">32dp</dimen>
+    <dimen name="column_max">620dp</dimen>
+    <dimen name="board_max">620dp</dimen>
+    <dimen name="text_status">56sp</dimen>
+    <dimen name="text_score">50sp</dimen>
+    <dimen name="text_body">28sp</dimen>
+    <dimen name="text_label">24sp</dimen>
+</resources>

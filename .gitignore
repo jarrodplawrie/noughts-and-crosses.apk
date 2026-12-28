@@ -1,0 +1,16 @@
+# The signing key and its password. Anyone who has them can sign apps as you.
+signing/
+*.p12
+*.jks
+*.keystore
+password.txt
+.env*
+
+# Made by the build and the tests
+android/build/
+android/.tools/
+*.apk
+*.idsig
+*.zip
+web/tests/shots/
+node_modules/

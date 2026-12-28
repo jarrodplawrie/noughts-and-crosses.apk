@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Noughts &amp; Crosses</string>
+
+    <string name="you">You</string>
+    <string name="computer">Computer</string>
+    <string name="crosses">Crosses</string>
+    <string name="noughts">Noughts</string>
+    <string name="draws">Draws</string>
+
+    <string name="turn_you">Your turn</string>
+    <string name="turn_computer">Computer\'s turn</string>
+    <string name="turn_crosses">Crosses to play</string>
+    <string name="turn_noughts">Noughts to play</string>
+    <string name="win_you">You win!</string>
+    <string name="win_computer">Computer wins</string>
+    <string name="win_crosses">Crosses win!</string>
+    <string name="win_noughts">Noughts win!</string>
+    <string name="draw">It\'s a draw</string>
+
+    <string name="play_against">Play against</string>
+    <string name="friend">Friend</string>
+    <string name="easy">Easy</string>
+    <string name="medium">Medium</string>
+    <string name="hard">Hard</string>
+
+    <string name="start_again">Start again</string>
+    <string name="play_again">Play again</string>
+    <string name="reset_scores">Reset scores</string>
+    <string name="reset_title">Reset these scores?</string>
+    <string name="reset_friend">Scores for two players go back to zero.</string>
+    <string name="reset_computer">Your scores on %1$s go back to zero.</string>
+    <string name="reset_yes">Reset</string>
+    <string name="reset_no">Cancel</string>
+
+    <!-- Read out by TalkBack -->
+    <string name="cell_empty">Row %1$d, column %2$d, empty</string>
+    <string name="cell_cross">Row %1$d, column %2$d, cross</string>
+    <string name="cell_nought">Row %1$d, column %2$d, nought</string>
+    <string name="computer_played">Computer played row %1$d, column %2$d. %3$s</string>
+    <string name="score_cross">%1$s, crosses: %2$d</string>
+    <string name="score_nought">%1$s, noughts: %2$d</string>
+    <string name="score_draws">Draws: %1$d</string>
+</resources>

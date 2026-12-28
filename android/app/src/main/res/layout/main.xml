@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<app.noughtsandcrosses.paper.PaperLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Saves no state: this is a different kind of view in the other orientation. -->
+    <ScrollView
+        android:id="@+id/page"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:padding="@dimen/page_margin"
+        android:scrollbars="none"
+        android:saveEnabled="false">
+
+        <app.noughtsandcrosses.paper.Column
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical"
+            app:maxWidth="@dimen/column_max">
+
+            <include layout="@layout/scores" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginBottom="14dp"
+                android:layout_marginTop="10dp"
+                android:layout_weight="1">
+
+                <app.noughtsandcrosses.paper.BoardView
+                    android:id="@+id/board"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center" />
+            </FrameLayout>
+
+            <include layout="@layout/controls" />
+        </app.noughtsandcrosses.paper.Column>
+    </ScrollView>
+</app.noughtsandcrosses.paper.PaperLayout>

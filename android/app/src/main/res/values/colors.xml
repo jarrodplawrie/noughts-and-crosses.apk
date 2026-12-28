@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A maths exercise book: squared paper, blue pen, red pen, yellow highlighter. -->
+<resources>
+    <color name="paper">#FCFDFF</color>
+    <color name="rule">#D3E3F4</color>
+    <color name="text">#2A2F3A</color>
+    <color name="text_quiet">#5A6373</color>
+    <color name="grid">#3A404C</color>
+    <color name="cross">#1D3FBF</color>
+    <color name="nought">#CF2A2A</color>
+    <color name="highlight">#FFE74A</color>
+    <color name="press">#141D3FBF</color>
+    <color name="on_primary">#FFFFFF</color>
+    <bool name="chalk">false</bool>
+    <bool name="light">true</bool>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A blackboard: chalk in white, blue, coral and yellow. -->
+<resources>
+    <color name="paper">#1E2A27</color>
+    <color name="rule">#293833</color>
+    <color name="text">#F1F3EC</color>
+    <color name="text_quiet">#A9B5AE</color>
+    <color name="grid">#DDE2D9</color>
+    <color name="cross">#8FC7FF</color>
+    <color name="nought">#FF9C8A</color>
+    <color name="highlight">#80F0D44E</color>
+    <color name="press">#1F8FC7FF</color>
+    <color name="on_primary">#14201D</color>
+    <bool name="chalk">true</bool>
+    <bool name="light">false</bool>
+</resources>

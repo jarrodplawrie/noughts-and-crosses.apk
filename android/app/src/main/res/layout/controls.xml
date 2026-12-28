@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <app.noughtsandcrosses.paper.HandText
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/play_against"
+        android:textColor="@color/text_quiet"
+        android:textSize="@dimen/text_label" />
+
+    <RadioGroup
+        android:id="@+id/choices"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <app.noughtsandcrosses.paper.ChoiceView
+            android:id="@+id/friend"
+            style="@style/Choice"
+            android:text="@string/friend" />
+
+        <app.noughtsandcrosses.paper.ChoiceView
+            android:id="@+id/easy"
+            style="@style/Choice"
+            android:text="@string/easy" />
+
+        <app.noughtsandcrosses.paper.ChoiceView
+            android:id="@+id/medium"
+            style="@style/Choice"
+            android:text="@string/medium" />
+
+        <app.noughtsandcrosses.paper.ChoiceView
+            android:id="@+id/hard"
+            style="@style/Choice"
+            android:text="@string/hard" />
+    </RadioGroup>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <app.noughtsandcrosses.paper.SketchButton
+            android:id="@+id/again"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="58dp"
+            android:textSize="@dimen/text_body" />
+
+        <app.noughtsandcrosses.paper.SketchButton
+            android:id="@+id/reset"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="58dp"
+            android:text="@string/reset_scores"
+            android:textSize="@dimen/text_label"
+            app:quiet="true" />
+    </LinearLayout>
+</merge>

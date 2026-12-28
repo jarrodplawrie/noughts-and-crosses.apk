@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="Column">
+        <attr name="maxWidth" format="dimension" />
+    </declare-styleable>
+    <declare-styleable name="SketchButton">
+        <attr name="quiet" format="boolean" />
+    </declare-styleable>
+</resources>
