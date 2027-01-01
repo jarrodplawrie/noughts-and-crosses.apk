@@ -14,3 +14,4 @@ android/.tools/
 *.zip
 web/tests/shots/
 node_modules/
+__pycache__/

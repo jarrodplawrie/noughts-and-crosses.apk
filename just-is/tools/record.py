@@ -21,8 +21,12 @@ SECOND = {'Two neighbours': ('bm_daniel', 1)}   # answers every other sentence
 IDS = ('af_alloy af_aoede af_bella af_heart af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky am_adam am_echo am_eric am_fenrir am_liam '
        'am_michael am_onyx am_puck am_santa bf_alice bf_emma bf_isabella bf_lily bm_daniel bm_fable bm_george bm_lewis').split()
 # The model silently skips words that are not in its list, so these are added to a copy of it.
-SAY = {'Amina': 'ɐ m ˈ i ː n ə', 'Theo': 'θ ˈ i ː Q', 'Okafor': 'Q k ˈ ɑ ː f ɔ ː', 'Inez': 'I n ˈ ɛ z', 'Ines': 'ˈ i ː n ɛ s', 'Dana': 'd ˈ ɑ ː n ə', 'Lindqvist': 'l ˈ ɪ n d k v ɪ s t',
+SAY = {'Amina': 'ɐ m ˈ i ː n ə', 'Theo': 'θ ˈ i ː Q', 'Okafor': 'Q k ˈ ɑ ː f ɔ ː', 'Inez': 'I n ˈ ɛ z', 'Ines': 'ɪ n ˈ ɛ s', 'Dana': 'd ˈ ɑ ː n ə', 'Lindqvist': 'l ˈ ɪ n d k v ɪ s t',
        'Yusuf': 'j ˈ u ː s ʊ f', 'Bea': 'b ˈ i ː', 'Lucía': 'l u ː s ˈ i ː ə', 'Noor': 'n ˈ ʊ ə', 'Mei': 'm ˈ A', 'Walt': 'w ˈ ɔ ː l t', 'enemies': 'ˈ ɛ n ə m i z', 'asked': 'ˈ ɑ ː s k t', 'happened': 'h ˈ a p ə n d'}
+# Short lines that came out unclear, with the ending and speed that the listening check understood best.
+TAKES = {**{k: ('.', .97) for k in ('|Pay your share', '|Help Theo', '|Help Amina', '|Help Pip', '|Help Yusuf', '|Offer them a plaster', '|Check their teeth', '|Count the steps')},
+         '|Help Mr Okafor': (',', .95), '|You paid 8 coins.': ('', .9), '|Let your friend off and fine a stranger': ('', .9),
+         'Teacher Ana|Cars come past the school far too fast.': ('', .9), 'Teacher Ana|It’s worst at half past three.': ('', .9)}
 ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
 TENS = '- - twenty thirty forty fifty sixty seventy eighty ninety'.split()
 
@@ -34,6 +38,11 @@ def number(n):
 def spoken(t):
     t = re.sub(r'\d+', lambda m: number(int(m[0])), t.replace('’', "'")).replace('moving-in', 'moving in').replace('THEY', 'they')
     return t if t[-1] in '.!?' else t + '.'
+def take(who, text):
+    # A full stop after a short label makes the model add a sound at the end, so labels go without.
+    label = text[-1] not in '.!?' and len(text.split()) <= 4
+    end, speed = TAKES.get(f'{who}|{text}', ('', .9) if label else (None, .97)); t = spoken(text)
+    return (t if end is None else t.rstrip('.!') + end), speed
 
 def lexicon(model):
     known = {}
@@ -55,11 +64,11 @@ def worker(model, lex, jobs, done):
     tts = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(num_threads=1, kokoro=so.OfflineTtsKokoroModelConfig(
         model=m('model.onnx'), voices=m('voices.bin'), tokens=m('tokens.txt'), data_dir=m('espeak-ng-data'), lexicon=lex + ',' + m('lexicon-zh.txt')))))
     for pack, who, text in iter(jobs.get, None):
-        parts, out = [spoken(text)], []
+        (whole, speed), out = take(who, text), []; parts = [whole]
         if who in SECOND: parts = re.findall(r'[^.!?]+[.!?]', parts[0])
         for i, part in enumerate(parts):
             voice, up = (SECOND if i % 2 else VOICE)[who]
-            a = tts.generate(part.strip(), sid=IDS.index(voice), speed=.97)
+            a = tts.generate(part.strip(), sid=IDS.index(voice), speed=speed)
             x = np.array(a.samples, dtype=np.float32); loud = np.flatnonzero(np.abs(x) > .01)
             x = x[max(0, loud[0] - 700):loud[-1] + 2200]
             x = x * min(.085 / np.sqrt(np.mean(x ** 2)), .95 / np.abs(x).max())   # everyone about as loud

@@ -15,6 +15,7 @@ const save = () => { const d = { v: 1, game: S, me, sound, aloud: Voice.on }; tr
 // ---- small helpers ----
 function el(tag, props = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; }
 const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+const nameOf = i => i.who || R.cases[i.c].who;      // someone you have said sorry to has a name but no case
 const wrap = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 const rand = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 let audio;
@@ -228,7 +229,7 @@ function draw(t) {
   for (const i of S.items) if (i.kind === 'litter') put(i.a, () => { if (i === near) A.dot(0, -10, 24 + Math.sin(t * 6) * 2, '#ffe08a90'); A.litter(i.look); }, 3);
   for (const i of S.items) if (i.kind === 'broken' && i === near) put(i.a, () => A.bubble('planet', t, true)); else if (i.kind === 'broken') put(i.a, () => A.bubble('planet', t));
   if (mode !== 'title') for (const i of S.items) if (i.kind === 'person' || i.kind === 'sorry') put(i.a, r => {
-    const w = L.people[i.kind === 'sorry' ? i.who : R.cases[i.c].who], o = { face: r > 0 ? -1 : 1, size: w.small, seat: w.seat, mood: i.done ? i.mood : i.kind === 'sorry' ? 'sad' : 'ask', t: calm.matches ? 0 : t + i.id };
+    const w = L.people[nameOf(i)], o = { face: r > 0 ? -1 : 1, size: w.small, seat: w.seat, mood: i.done ? i.mood : i.kind === 'sorry' ? 'sad' : 'ask', t: calm.matches ? 0 : t + i.id };
     if (w.pair) A.at(r > 0 ? 34 : -34, 0, () => A.person({ ...o, look: lookOf(w.pair), t: o.t + .5 }));
     A.person({ ...o, look: lookOf(w.look) }); if (!i.done) A.bubble(i.kind === 'sorry' ? 'sorry' : i.role, t + i.id, i === near); });
   put(cam, () => A.person({ look: me, job: job(), face, walk: dir || mode === 'title' ? 1 : 0, step, t }), 4);
@@ -268,7 +269,7 @@ function frame(now) {
 // ---- starting ----
 function begin(game) { S = game; document.body.className = ''; $('title').hidden = true; mode = 'walk'; dir = 0; hud(); save(); actWas = ''; loadPeople(); if (S.phase !== 'day') evening(); else if (S.day === 1 && !S.t) welcome(); else { canvas.focus(); Voice.stop(); } }
 // Today's people, so that their voices are ready before you reach them.
-function loadPeople() { for (const i of S.items) if (i.kind === 'person' || i.kind === 'sorry') Voice.load(L.file(i.kind === 'sorry' ? i.who : R.cases[i.c].who)); }
+function loadPeople() { for (const i of S.items) if (i.kind === 'person' || i.kind === 'sorry') Voice.load(L.file(nameOf(i))); }
 const old = load(); if (old) { me = old.me || me; sound = old.sound !== false; Voice.on = old.aloud !== false; }
 const kept = old && old.game;
 $('sound').setAttribute('aria-pressed', sound);
