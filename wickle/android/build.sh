@@ -10,8 +10,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_CODE=2          # must go up by at least 1 for every update
-VERSION_NAME=1.0
+VERSION_CODE=3          # must go up by at least 1 for every update
+VERSION_NAME=1.1
 MIN_SDK=24              # Android 7
 TARGET_SDK=36           # Android 16
 

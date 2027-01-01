@@ -21,19 +21,37 @@
   const glows = {};
   function glow(col) {
     if (glows[col]) return glows[col];
-    const c = canvas(128, 128), g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    const c = canvas(256, 256), g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
     for (const [k, a] of [[0, 1], [.12, .72], [.3, .32], [.6, .08], [1, 0]]) r.addColorStop(k, rgba(col, a));
-    g.fillStyle = r; g.fillRect(0, 0, 128, 128); return glows[col] = c;
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256); return glows[col] = c;
   }
   const blob = (c, x, y, rx, ry = rx, a = 0) => { c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), a, 0, TAU); c.fill(); };
   const line = (c, pts, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => i ? p.length > 2 ? c.quadraticCurveTo(...p) : c.lineTo(...p) : c.moveTo(...p)); c.stroke(); };
   const grad = (c, y0, y1, ...cols) => { const g = c.createLinearGradient(0, y0, 0, y1); cols.forEach((k, i) => g.addColorStop(i / (cols.length - 1), k)); return g; };
 
+  // Gives a finished drawing volume: shaded on the side away from the moon, a lit edge on the side
+  // facing it, and a fine painted grain. k is pixels per unit; wrap keeps tiling layers seamless.
+  let grainTile;
+  function grain() {
+    if (grainTile) return grainTile; const cv = canvas(256, 256), c = cv.getContext('2d'), r = rng(77);
+    for (let i = 0; i < 1500; i++) { const x = r() * 256, y = r() * 256, big = i < 60, q = big ? 14 + r() * 26 : .5 + r() * 1.5; c.fillStyle = r() > .5 ? `rgba(255,255,255,${big ? .025 : .05 + r() * .08})` : `rgba(0,0,20,${big ? .04 : .08 + r() * .12})`; for (const a of [-256, 0, 256]) for (const b of [-256, 0, 256]) if (x + a > -42 && x + a < 298 && y + b > -42 && y + b < 298) blob(c, x + a, y + b, q, q * .6, i); }
+    return grainTile = cv;
+  }
+  function finish(cv, k, light, dark, o = {}) {
+    const w = cv.width, h = cv.height, c = cv.getContext('2d'), tmp = canvas(w, h), t = tmp.getContext('2d'), sw = Math.max(2, w / (9 * k)), sh = Math.max(2, h / (9 * k)), soft = canvas(sw, sh), s = soft.getContext('2d'), off = o.wrap ? [-w, 0, w] : [0];
+    s.drawImage(cv, 0, 0, soft.width, soft.height);
+    t.fillStyle = dark; t.fillRect(0, 0, w, h); t.globalCompositeOperation = 'destination-out'; for (const x of off) t.drawImage(soft, x + 13 * k, -9 * k, w, h);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = o.shade ?? .5; c.drawImage(tmp, 0, 0);
+    t.globalCompositeOperation = 'copy'; t.drawImage(cv, 0, 0); t.globalCompositeOperation = 'destination-out'; for (const x of off) t.drawImage(cv, x - 2 * k, 1.5 * k);
+    t.globalCompositeOperation = 'source-in'; t.fillStyle = light; t.fillRect(0, 0, w, h); c.globalAlpha = o.rim ?? .6; c.drawImage(tmp, 0, 0);
+    c.globalAlpha = o.grain ?? .5; c.scale(k, k); c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, w / k, h / k); c.restore();
+  }
+
   // ---- Parallax layers: 1600 wide, 900 high, and they tile sideways
   const LW = 1600, LH = 900;
-  function layer(theme, n) {
-    const T = THEMES[theme], P = T.paint || theme, cv = canvas(LW, LH), c = cv.getContext('2d'), r = rng(n * 977 + theme.length * 31 + theme.charCodeAt(0)), col = T.lay[n], hi = mix(col, T.night[2], .35 - n * .08);
-    c.lineCap = c.lineJoin = 'round';
+  function layer(theme, n, k = 1) {
+    const T = THEMES[theme], P = T.paint || theme, cv = canvas(LW * k, LH * k), c = cv.getContext('2d'), r = rng(n * 977 + theme.length * 31 + theme.charCodeAt(0)), col = T.lay[n], hi = mix(col, T.night[2], .35 - n * .08);
+    c.scale(k, k); c.lineCap = c.lineJoin = 'round';
     const tile = (x, f) => { for (const o of [-LW, 0, LW]) { c.save(); c.translate(x + o, 0); f(); c.restore(); } };
     const hillLine = (base, amp, fill) => { const a = 1 + (r() * 2 | 0), p = r() * 6, q = r() * 6; c.fillStyle = fill; c.beginPath(); c.moveTo(0, LH); for (let x = 0; x <= LW; x += 10) { const k = x / LW * TAU; c.lineTo(x, base - amp * (sin(k * a * 2 + p) * .5 + sin(k * 5 + q) * .3 + sin(k * 11 + p) * .12)); } c.lineTo(LW, LH); c.fill(); };
     const many = (k, f) => { for (let i = 0; i < k; i++) { const x = (i + r() * .7) / k * LW, s = r(), v = r(), w = r(), z = r(); tile(x, () => f(s, v, w, z, i)); } };
@@ -80,7 +98,8 @@
         c.strokeStyle = mix(col, '#ffffff', .2); c.lineWidth = 3 + n; if (z > .5) { c.beginPath(); c.arc(0, top + 130, wd * .32, .4, TAU - .5); c.stroke(); line(c, [[0, top + 130], [0, top + 130 - wd * .22]], 3, c.strokeStyle); line(c, [[0, top + 130], [wd * .15, top + 138]], 3, c.strokeStyle); } });
       const puff = mix(col, '#ffffff', .12); for (let i = 0; i < 36; i++) { const x = r() * LW, q = 60 + r() * 90, y = 740 + r() * 60 + n * 30; c.fillStyle = puff; tile(x, () => blob(c, 0, y, q, q * .5)); } c.fillStyle = puff; c.fillRect(0, 800, LW, 200);
     }
-    cv.base = P === 'frost' ? mix(col, '#ffffff', .18) : P === 'reef' ? mix(col, '#ffffff', n ? .1 : .3) : P === 'moon' ? mix(col, '#ffffff', .12) : col; return cv;
+    cv.base = P === 'frost' ? mix(col, '#ffffff', .18) : P === 'reef' ? mix(col, '#ffffff', n ? .1 : .3) : P === 'moon' ? mix(col, '#ffffff', .12) : col;
+    finish(cv, k, mix(hi, '#ffffff', .55), mix(col, '#000018', .6), { wrap: 1, shade: .42, rim: .2 + n * .07, grain: .4 + n * .12 }); return cv;
   }
 
   // Blurred dark shapes that slide past in front of the camera
@@ -91,11 +110,11 @@
   }
 
   // ---- Plants and props, drawn once into small canvases and then reused
-  function props(theme) {
-    const T = THEMES[theme], P = T.paint || theme, out = [], make = (w, h, big, f) => { for (let v = 0; v < 3; v++) { const cv = canvas(w * 2, h * 2), c = cv.getContext('2d'); c.scale(2, 2); c.translate(w / 2, h); c.lineCap = c.lineJoin = 'round'; f(c, rng(v * 71 + w), v); out.push({ cv, w, h, big }); } };
+  function props(theme, k = 2) {
+    const T = THEMES[theme], P = T.paint || theme, out = [], make = (w, h, big, f) => { for (let v = 0; v < 3; v++) { const cv = canvas(w * k, h * k), c = cv.getContext('2d'); c.scale(k, k); c.translate(w / 2, h); c.lineCap = c.lineJoin = 'round'; f(c, rng(v * 71 + w), v); finish(cv, k * (big ? 1 : .5), '#ffffff', mix(T.earth[2], '#000018', .3), { shade: big ? .55 : .4, rim: big ? .28 : .42, grain: big ? .5 : .2 }); out.push({ cv, w, h, big }); } };
     const e = T.earth;
     if (P === 'wood') {
-      make(300, 420, 1, (c, r) => { const t = mix(T.lay[2], T.earth[0], .5); c.fillStyle = grad(c, -420, 0, mix(t, T.night[2], .25), t); c.beginPath(); c.moveTo(-44, 4); c.quadraticCurveTo(-14, -60, -20, -230); c.lineTo(16, -230); c.quadraticCurveTo(14, -70, 50, 4); c.fill(); line(c, [[0, -190], [50, -230, 84, -270]], 13, t); line(c, [[0, -170], [-50, -200, -86, -260]], 11, t); for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r(); c.fillStyle = mix('#15585a', i > 15 ? '#3fb98a' : '#1d7a70', r() * .8); blob(c, cos(a) * d * 108, -300 + sin(a) * d * 66, 24 + r() * 20, 18 + r() * 12); } });
+      make(300, 420, 1, (c, r) => { const t = mix(T.lay[2], T.earth[0], .5); c.fillStyle = grad(c, -420, 0, mix(t, T.night[2], .25), t); c.beginPath(); c.moveTo(-44, 4); c.quadraticCurveTo(-14, -60, -18, -210); c.quadraticCurveTo(-14, -280, -4, -330); c.lineTo(4, -330); c.quadraticCurveTo(10, -280, 14, -210); c.quadraticCurveTo(14, -70, 50, 4); c.fill(); line(c, [[0, -190], [50, -230, 84, -270]], 13, t); line(c, [[0, -170], [-50, -200, -86, -260]], 11, t); for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r(); c.fillStyle = mix('#15585a', i > 15 ? '#3fb98a' : '#1d7a70', r() * .8); blob(c, cos(a) * d * 108, -300 + sin(a) * d * 66, 24 + r() * 20, 18 + r() * 12); } });
       make(70, 80, 0, (c, r, v) => { const n = v + 1; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 20, h = 26 + r() * 34, q = 12 + r() * 7; line(c, [[x, 2], [x + 4, -h * .5, x, -h]], 5, '#e9fff0'); c.fillStyle = grad(c, -h - q, -h + 4, '#ff9f7a', '#e0476a'); c.beginPath(); c.ellipse(x, -h + 2, q, q * .85, 0, Math.PI, TAU); c.quadraticCurveTo(x, -h + 9, x - q, -h + 2); c.fill(); c.fillStyle = '#ffe9c8'; blob(c, x - q * .4, -h - q * .32, 2.6, 2); blob(c, x + q * .3, -h - q * .42, 2, 1.6); } });
       make(90, 70, 0, (c, r) => { for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * .36, l = 38 + r() * 18, x = cos(a) * l, y = sin(a) * l; for (let k = 2; k < 9; k++) { const q = k / 9; c.fillStyle = mix('#1f8f74', '#7df0a0', q * .8); blob(c, x * q, y * q + q * q * 14, 7 * (1.1 - q), 3, a + .9); blob(c, x * q, y * q + q * q * 14, 7 * (1.1 - q), 3, a - .9); } } });
     } else if (P === 'reef') {
@@ -180,11 +199,14 @@
       c.save(); c.clip(body); c.lineJoin = 'round';
       for (let k = Math.max(a, i0) / 7 | 0; k < Math.min(b, i1) / 7; k++) { // stones set into the soil
         const h = H[k * 7 + 3]; if (h >= PIT || h === undefined) continue;
-        for (let d = 0; d < 4; d++) { const z = k * 13 + d * 5, s = hash(z); if (s < .35) continue; c.globalAlpha = .34 - d * .075; c.fillStyle = T.stone; blob(c, k * 56 + hash(z + 1) * 50, h + 62 + d * 62 + hash(z + 2) * 30, 9 + s * 17, 7 + s * 9, hash(z + 3)); }
+        for (let d = 0; d < 4; d++) { const z = k * 13 + d * 5, s = hash(z); if (s < .35) continue; const X = k * 56 + hash(z + 1) * 50, Y = h + 62 + d * 62 + hash(z + 2) * 30, p = 9 + s * 17, q = 7 + s * 9, u = hash(z + 3); c.globalAlpha = .5 - d * .1; c.fillStyle = T.earth[2]; blob(c, X - 2, Y + 3, p + 1, q + 1, u); c.fillStyle = T.stone; blob(c, X, Y, p, q, u); c.globalAlpha *= .55; c.fillStyle = mix(T.stone, '#ffffff', .4); blob(c, X + p * .18, Y - q * .3, p * .62, q * .46, u); }
       }
       c.globalAlpha = 1;
-      c.strokeStyle = rgba(T.rim2, .16); c.lineWidth = 96; c.stroke(edge); c.strokeStyle = rgba(T.rim2, .3); c.lineWidth = 50; c.stroke(edge);
-      c.strokeStyle = T.rim2; c.lineWidth = 24; c.stroke(edge); c.strokeStyle = T.rim; c.lineWidth = 9; c.stroke(edge); c.restore();
+      c.globalAlpha = .75; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(i0 * DX - 9, hiY - 9, (i1 - i0 + 3) * DX + 9, 1500); c.globalAlpha = 1;
+      // light soaking down from the surface, then the turf's shadow, body and lit lip
+      for (const [w, q] of [[170, .035], [148, .04], [126, .045], [106, .05], [88, .055], [70, .06], [54, .07]]) { c.strokeStyle = rgba(T.rim2, q); c.lineWidth = w; c.stroke(edge); }
+      c.strokeStyle = rgba(T.earth[2], .5); c.lineWidth = 34; c.stroke(edge); c.strokeStyle = mix(T.rim2, T.earth[1], .3); c.lineWidth = 27; c.stroke(edge);
+      c.strokeStyle = T.rim2; c.lineWidth = 19; c.stroke(edge); c.strokeStyle = T.rim; c.lineWidth = 8; c.stroke(edge); c.strokeStyle = mix(T.rim, '#ffffff', .65); c.lineWidth = 2.4; c.stroke(edge); c.restore();
       // turf hanging over the edge
       c.fillStyle = T.rim2; for (let k = Math.max(a, i0); k < Math.min(b, i1); k += 3) { const h = H[k]; if (Math.abs(h - H[k + 1]) < 20) blob(c, k * DX + 8, h + 11, 9, 5 + hash(k) * 8); }
     }
@@ -237,6 +259,7 @@
     g.addColorStop(0, '#fffdf0'); g.addColorStop(.42, hot ? mix('#ffe08a', '#fff6c8', hot) : '#ffe08a'); g.addColorStop(.82, '#ffa64a'); g.addColorStop(1, '#f2703a');
     c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 23, 21.5, 0, 0, TAU); c.fill();
     c.strokeStyle = 'rgba(190,72,24,.3)'; c.lineWidth = 1.5; for (const y of [-14, -7, 0, 7, 14]) { const q = 23 * Math.sqrt(1 - (y / 21.5) ** 2); c.beginPath(); c.moveTo(-q, y); c.quadraticCurveTo(0, y + 5, q, y); c.stroke(); }
+    { const sh = c.createLinearGradient(-16, 18, 12, -16); sh.addColorStop(0, 'rgba(150,30,50,.5)'); sh.addColorStop(.42, 'rgba(200,60,40,0)'); sh.addColorStop(1, 'rgba(255,255,255,.3)'); c.fillStyle = sh; blob(c, 0, 0, 23, 21.5); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 20.5, 19, 0, -1.15, -.25); c.stroke(); }
     c.fillStyle = INK; c.beginPath(); c.roundRect(-11, -25, 22, 7, 3); c.roundRect(-10, 17, 20, 6, 3); c.fill();
     flame(c, 0, -23, 19 + hot * 9 + (p.hp || 1) * 1.2, t, -v / 900 - lean * .6);
     // face
@@ -250,7 +273,7 @@
     c.restore();
     if (armUp) { const top = -96; line(c, [[13, by], [20, by - 20, 6, by - 34]], 5.5, INK); line(c, [[-13, by], [-18, by - 20, 0, by - 30]], 5.5, INK); c.fillStyle = TEAL; blob(c, 5, by - 35, 5.8); blob(c, 1, by - 29, 5.8);
       if (p.gl) { line(c, [[3, by - 26], [7, by - 50, 0, top]], 3, '#8fd96a'); for (let k = 0; k < 17; k++) { const a = -Math.PI + k / 16 * Math.PI, l = 33 + sin(t * 6 + k) * 2, x = cos(a) * l, y = top + sin(a) * l * .78; line(c, [[0, top], [x, y]], 1.2, 'rgba(255,255,255,.75)'); c.fillStyle = 'rgba(255,255,255,.95)'; blob(c, x, y, 5.6, 4.6); } c.fillStyle = '#ffe9a0'; blob(c, 0, top, 5); }
-    } else limb(16, by + 1, hot ? -1.5 : air ? 2.1 : .35 - swing[0] * .9, 18, 0);
+    } else limb(19, by + 8, hot ? -1.5 : air ? 2.1 : .35 - swing[0] * .9, 18, 0);
     c.restore();
   }
 
@@ -259,7 +282,7 @@
   const DRAW = {
     snuffer(c, e, t) { const s = e.big ? 1.7 : 1.05, b = Math.abs(sin(t * 6 + e.x0)) * 3; c.scale(-e.dir * s, s); c.fillStyle = '#120d2c'; blob(c, -8, -2, 7, 4); blob(c, 8, -2, 7, 4);
       const col = e.fl > 0 ? '#fff' : null; c.fillStyle = col || grad(c, -38, 0, '#5b4b96', '#1d1642'); c.beginPath(); for (let k = 0; k <= 22; k++) { const a = k / 22 * TAU, r = 18 + (k % 2) * 3.4 + sin(t * 5 + k) * 1; c[k ? 'lineTo' : 'moveTo'](cos(a) * r, -17 - b * .4 + sin(a) * r * .9); } c.fill();
-      c.fillStyle = col || grad(c, -62, -26, '#ffe6a0', '#b3702c'); c.beginPath(); c.moveTo(-17, -26 - b); c.quadraticCurveTo(0, -20 - b, 17, -26 - b); c.lineTo(3, -56 - b); c.lineTo(-3, -56 - b); c.fill(); line(c, [[0, -55 - b], [-14, -66 - b, -20, -52 - b]], 3, '#d99a48'); line(c, [[-16, -27 - b], [0, -21 - b, 16, -27 - b]], 2.5, '#fff0c0');
+      c.fillStyle = col || grad(c, -62, -26, '#ffe6a0', '#b3702c'); c.beginPath(); c.moveTo(-17, -26 - b); c.quadraticCurveTo(0, -20 - b, 17, -26 - b); c.lineTo(3, -56 - b); c.lineTo(-3, -56 - b); c.fill(); line(c, [[0, -55 - b], [-14, -66 - b, -20, -52 - b]], 3, '#d99a48'); line(c, [[-16, -27 - b], [0, -21 - b, 16, -27 - b]], 2.5, '#fff0c0'); line(c, [[-4, -52 - b], [-12, -30 - b]], 2.6, 'rgba(255,255,255,.6)'); c.strokeStyle = 'rgba(190,175,255,.55)'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -16, 18, 16, 0, -.7, 1); c.stroke();
       eye(c, -8, -17, 4.6, '#fff4c2', -1.4); eye(c, 5, -17, 4.6, '#fff4c2', -1.4); line(c, [[-13, -23], [-4, -20]], 2.4, '#120d2c'); line(c, [[10, -23], [1, -20]], 2.4, '#120d2c'); },
     moth(c, e, t) { const f = sin(t * 16 + e.x0), col = e.fl > 0 ? '#fff' : 0; for (const s of [-1, 1]) { c.save(); c.scale(s * (.45 + .55 * Math.abs(f)), 1); c.fillStyle = col || grad(c, -28, 24, '#e05aa8', '#48237c'); c.beginPath(); c.moveTo(2, 0); c.bezierCurveTo(14, -34, 42, -30, 38, -6); c.bezierCurveTo(36, 6, 18, 6, 2, 2); c.fill(); c.beginPath(); c.moveTo(2, 2); c.bezierCurveTo(18, 4, 30, 16, 20, 25); c.bezierCurveTo(10, 28, 4, 12, 2, 2); c.fill(); c.fillStyle = '#ffe08a'; blob(c, 25, -12, 6); c.fillStyle = '#48237c'; blob(c, 25, -12, 2.8); c.restore(); } c.fillStyle = '#241446'; blob(c, 0, 2, 7, 15); eye(c, -4, -9, 4); eye(c, 4, -9, 4); line(c, [[-2, -14], [-6, -24, -12, -26]], 2, '#ffb3dc'); line(c, [[2, -14], [6, -24, 12, -26]], 2, '#ffb3dc'); },
     urchin(c, e, t) { const q = 1 + sin(t * 3 + e.x0) * .06; c.scale(q, q); c.rotate(sin(t + e.x0) * .1); for (let k = 0; k < 15; k++) { c.rotate(TAU / 15); c.fillStyle = k % 2 ? '#ff5d7e' : '#c42a66'; c.beginPath(); c.moveTo(-5, -12); c.lineTo(0, -32); c.lineTo(5, -12); c.fill(); } c.fillStyle = grad(c, -18, 18, '#ff8c8c', '#8c1f5e'); blob(c, 0, 0, 18); eye(c, 0, 0, 8, '#fff4c2', sin(t) * 2); },
@@ -297,5 +320,5 @@
     else if (p === 'thread') { c.strokeStyle = '#fff3b8'; c.lineWidth = 4; c.beginPath(); c.arc(0, -5, 7, -.6, 4); c.stroke(); line(c, [[0, 3], [5, 9, -3, 15]], 2.4, '#8ff4ff'); }
     else { c.fillStyle = '#fff'; for (const x of [-8, 1]) { c.beginPath(); c.moveTo(x - 3, -10); c.lineTo(x + 9, 0); c.lineTo(x - 3, 10); c.lineTo(x + 1, 0); c.fill(); } } c.restore();
   }
-  root.Art = { THEMES, layer, front, props, dress, runs, behind, terrain, at, depth, NEAR, FAR, grass, ceiling, hero, DRAW, icon, flame, glow, mix, rgba, hash, canvas, blob, line, grad, LW, LH, TAU };
+  root.Art = { finish, grain, THEMES, layer, front, props, dress, runs, behind, terrain, at, depth, NEAR, FAR, grass, ceiling, hero, DRAW, icon, flame, glow, mix, rgba, hash, canvas, blob, line, grad, LW, LH, TAU };
 })(globalThis);

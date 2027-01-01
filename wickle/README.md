@@ -26,6 +26,13 @@ towards an eye that need not be in the middle (`behind` and `at` in `js/art.js`)
 tilt, the mouse and Wickle's steps (`look` and `turn` in `js/game.js`). "3D view" on the pause screen
 turns the movement off, and it starts off for people who ask their device for less motion.
 
+## Picture quality
+
+The game draws at the screen's own resolution, up to 2880 pixels on the long side, and paints its scenery to
+match. `js/post.js` then finishes each frame with WebGL: sharpening, soft bloom, colour grading and a vignette.
+Without WebGL the game shows its plain canvas. "Graphics" on the pause screen picks auto, sharpest or smoothest;
+auto starts at full quality and steps down only if the device can't keep up (`judge` in `js/game.js`).
+
 ## Android app
 
 `android/build.sh` writes `android/wickle.apk`: the same game, offline, for Android 7 and newer, with no
@@ -38,6 +45,7 @@ script for each update.
 - `js/levels.js`: the levels, written as short scripts
 - `js/sim.js`: the rules, with no drawing in them
 - `js/art.js`, `js/audio.js`: drawing and sound
+- `js/post.js`: the finishing pass on the graphics chip
 - `js/game.js`: camera, light, controls and menus
 
 ## Tests
