@@ -9,6 +9,7 @@ Play the computer on Easy, Medium or Hard, or play a friend.
 | --- | --- |
 | `android/` | The Android app. Works offline on Android 7 and newer, with no ads and no permissions. Two players share one phone. |
 | `web/` | The same game as a web page, for iPhones and anything else with a browser. Two players share one phone, or use two and send each move as a link. |
+| `gumboot-gus/` | A separate game: a 1990s-style 3D platformer for Android and the browser. It has [its own README](gumboot-gus/README.md). |
 
 ## Android app
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Laid over the app's own resources for the copy with every level open. -->
+    <bool name="sells">false</bool>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gumboot Gus</string>
+    <string name="old_webview">Gumboot Gus needs a newer Android System WebView. Please update it in the Play Store, then open the game again.</string>
+</resources>

@@ -1,0 +1,5 @@
+# R8 drops every part of Google's libraries that the game never reaches. Their own rules are added by build.sh.
+-dontobfuscate
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+# The page calls Bridge by name, and the tests look inside the rest.
+-keep class app.gumbootgus.game.** { *; }
