@@ -40,8 +40,10 @@ the folder that `SIGNING` names. Without it the script makes a new key, and peop
 the old app, and lose their progress, before they can install the new one. Never commit the key:
 anyone who has it can sign apps as you.
 
-Google Play takes an app bundle (`.aab`) for a new app, not an APK, so a Play release needs one more
-build step that is not here yet.
+For Google Play, run `android/build.sh bundle`, which also writes `android/gumboot-gus.aab`. Play accepts
+each `VERSION_CODE` only once, so raise it before every upload. The key above signs the upload; by default
+Google then signs what people install with a key of its own. So a copy installed from the APK cannot be
+updated from Play: it has to be uninstalled first, which loses its progress.
 
 ## Where things are in `game/js`
 

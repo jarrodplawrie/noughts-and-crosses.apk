@@ -10,6 +10,8 @@ password.txt
 build/
 .tools/
 *.apk
+*.apks
+*.aab
 *.idsig
 *.zip
 web/tests/shots/
