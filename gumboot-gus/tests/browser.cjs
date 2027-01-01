@@ -1,8 +1,9 @@
 // Drives the real game in Chromium: menus, keys, touch, losing, winning, saving and screen sizes.
-//   node browser.cjs [part]      parts: flow touch sizes; all of them if none is named
+//   node browser.cjs [part]      parts: flow worlds levels touch sizes; all of them if none is named
 const L = require('./lib.cjs'), only = process.argv[2]; let bad = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok' : 'FAIL'} ${what}`); if (!ok) bad++; };
 const until = (page, f, a, ms = 15000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+const SMALL = [[640, 360], [667, 375], [740, 360], [844, 390], [932, 430], [360, 740], [390, 844]];
 const parts = {
   async flow() {
     const g = await L.open(), p = g.page;
@@ -22,9 +23,35 @@ const parts = {
     await p.click('[data-go=next]'); check(await until(p, () => gus.state === 'play' && gus.world.L.look.back === 'mine'), 'second level starts');
     await p.evaluate(() => { gus.save.lives = 0; gus.world.player.die('fall'); }); check(await until(p, () => gus.state === 'over'), 'no lives left ends the game'); await p.click('[data-go=continue]'); check(await until(p, () => gus.state === 'play' && gus.save.lives === 5), 'and it can be tried again');
     await p.reload(); await until(p, () => window.gus && gus.world); check(await p.evaluate(() => gus.save.open) === 2, 'progress survives a restart');
-    await p.evaluate(() => gus.enter(4)); await until(p, () => gus.state === 'play'); await p.evaluate(() => { gus.world.god = true; gus.world.boss.hp = 1; gus.world.boss.hurt(); }); check(await until(p, () => gus.world.ents.some(e => e.constructor.name === 'Valve'), null, 20000), 'beaten Baron leaves the valve');
-    await p.evaluate(() => Object.assign(gus.world.player, { s: 10.6, x: 0, y: 0, face: 0 })); await p.keyboard.press('x'); await until(p, () => gus.state === 'results'); await p.click('[data-go=next]'); check(await p.isVisible('#ending'), 'ending shows');
     check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
+  },
+  /** The three bosses, what is said after each, and the map that joins them up. */
+  async worlds() {
+    const g = await L.open(), p = g.page, title = () => p.textContent('#ending h2');
+    for (const [i, who, say] of [[4, 'The Baron', 'He got away!'], [9, 'Sir Snips', 'Out of the wash!'], [14, 'The Baron', 'The water runs clear!']]) {
+      await p.evaluate(i => { gus.enter(i); }, i); await until(p, () => gus.state === 'play'); check(await p.textContent('#boss span') === who && await p.locator('#boss i:not(.gone)').count() === (i === 14 ? 6 : 4), `${who} has a name and a full bar`);
+      await p.evaluate(() => { gus.world.god = true; gus.world.boss.hp = 1; gus.world.boss.hurt(); }); check(await until(p, () => gus.world.ents.some(e => e.constructor.name === 'Valve'), null, 20000), `beaten ${who} leaves the valve`);
+      await p.evaluate(() => Object.assign(gus.world.player, { s: gus.world.ents.find(e => e.constructor.name === 'Valve').s - 1.4, x: 0, y: 0, face: 0 })); await p.keyboard.press('x'); check(await until(p, () => gus.state === 'results'), 'and the valve ends it');
+      await p.click('[data-go=next]'); check(await p.isVisible('#ending') && await title() === say, `"${say}"`); await p.click('[data-go=onward]');
+      if (i < 14) check(await until(p, i => gus.state === 'play' && gus.world.L.tune === (i === 4 ? 'beach' : 'drains'), i), 'then straight on to the next world'); else check(await p.isVisible('#map') && await p.locator('.spot').count() === 5, 'then back to the map');
+    }
+    await p.click('#worlds button:nth-child(1)'); check(await p.textContent('.spot span') !== 'Locked' && (await p.textContent('.spot')).startsWith('Reedy Creek'), 'worlds can be picked');
+    /* Someone who finished the game when it had five levels. */
+    await p.evaluate(() => { localStorage['gumboot-gus-1'] = JSON.stringify({ open: 5, lives: 7, bank: 12, best: { yard: { time: 50, dry: true } }, opt: { music: false, sfx: true, chunky: true, tv: false, ruby: false } }); }); await p.reload(); await until(p, () => window.gus && gus.world);
+    check(await p.evaluate(() => gus.save.open === 6 && gus.save.lives === 7 && gus.save.opt.music === false), 'an old save carries on at level six'); await p.click('[data-go=start]'); check((await p.textContent('.spot.new')).startsWith('Crabapple Jetty'), 'and the map opens there');
+    /* Rewards. */
+    await p.evaluate(() => { for (const L of LEVELS) gus.save.best[L.id] = { time: 9, pots: true, dry: true, fast: true }; gus.map(); }); check(/All 45 badges/.test(await p.textContent('#tally')), 'all 45 badges are counted'); await p.click('#map [data-go=title]'); await p.click('#title [data-go=options]'); await p.click('[data-opt=ruby]'); await p.click('[data-opt=opal]');
+    check(await p.evaluate(() => View.boots === 'opalLeg' && gus.save.opt.opal && !gus.save.opt.ruby), 'opal gumboots replace the ruby ones'); check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
+  },
+  /** Every level loads, draws along its whole length and has words for its hints. */
+  async levels() {
+    const g = await L.open({ viewport: { width: 480, height: 270 } }), p = g.page, n = await p.evaluate(() => LEVELS.length); check(n === 15, n + ' levels');
+    for (let i = 0; i < n; i++) {
+      await p.evaluate(i => gus.enter(i), i); const ok = await until(p, () => gus.state === 'play');
+      const bad = await p.evaluate(async i => { const w = gus.world, out = [], L = LEVELS[i], end = w.boss ? 14 : w.ents.find(e => e.constructor.name === 'Valve').s; w.god = true; for (const h of w.L.hints) { w.say(h.t); if (document.getElementById('hint').textContent === h.t) out.push('no words for ' + h.t); } if (!Sound.SONGS[w.L.tune]) out.push('no tune'); if (!L.done || !L.tip || !L.par) out.push('not fully described'); for (let k = 0; k < 9; k++) { const s = 1 + (end - 2) * k / 8; Object.assign(w.player, { s, x: 0, y: Math.max(0, w.groundAt(s, 0, 40)), vy: 0, state: 'play' }); View.cut(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); } return out; }, i);
+      check(ok && !bad.length && !g.errors.length, `${i + 1}. ${await p.evaluate(i => LEVELS[i].name, i)} ${bad} ${g.errors.splice(0, 3)}`);
+    }
+    const bars = await p.evaluate(() => Object.entries(Sound.SONGS).flatMap(([n, s]) => s.parts.flatMap(q => q.bars.filter(b => b.length !== 16).map(() => n + ' ' + q.inst)))); check(!bars.length, 'every bar of every tune has sixteen places ' + bars); await g.close();
   },
   async touch() {
     const g = await L.open({ viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: true }), p = g.page, cdp = await g.ctx.newCDPSession(p);
@@ -39,18 +66,19 @@ const parts = {
     const g = await L.open(), p = g.page;
     for (const [w, h] of [[640, 320], [740, 360], [932, 430], [1280, 800], [1024, 768], [360, 640], [412, 915], [800, 1280]]) {
       await p.setViewportSize({ width: w, height: h });
-      for (const id of ['title', 'map', 'pause', 'options', 'results', 'over', 'ending']) {
-        const why = await p.evaluate(id => { if (id === 'map') gus.map(); else gus.go(id); const s = document.getElementById(id), out = []; for (const e of s.querySelectorAll('button,h1,h2,p')) { if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.left < -2 || r.right > innerWidth + 2) out.push(`${e.textContent.trim().slice(0, 14)} sticks out sideways`); } const bs = [...s.querySelectorAll('button')].filter(b => b.offsetParent); for (const b of bs) if (b.getBoundingClientRect().height < 40) out.push(b.textContent + ' is too small'); if (s.scrollHeight > s.clientHeight + 2 && !['map', 'options'].includes(id)) out.push('needs scrolling'); return out; }, id);
+      for (const id of ['title', 'map', 'pause', 'options', 'results', 'over', 'ending0', 'ending1', 'ending2']) {
+        const why = await p.evaluate(id => { if (id === 'map') gus.map(); else if (id.startsWith('ending')) { gus.story(+id[6]); id = 'ending'; } else gus.go(id); const s = document.getElementById(id), out = []; for (const e of s.querySelectorAll('button,h1,h2,p')) { if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.left < -2 || r.right > innerWidth + 2) out.push(`${e.textContent.trim().slice(0, 14)} sticks out sideways`); } const bs = [...s.querySelectorAll('button')].filter(b => b.offsetParent); for (const b of bs) if (b.getBoundingClientRect().height < 40) out.push(b.textContent + ' is too small'); if (s.scrollHeight > s.clientHeight + 2 && !['map', 'options'].includes(id)) out.push('needs scrolling'); return out; }, id);
         if (why.length) check(false, `${w}x${h} ${id}: ${why}`);
       }
     }
     check(true, 'menus fit 8 screen sizes unless listed above');
     /* On a phone, nothing drawn over the boss fight may cover anything else. */
-    const t = await L.open({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true }); await L.visit(t.page, 4, 7, 0, 0, 1200);
-    for (const [w, h] of [[640, 360], [667, 375], [740, 360], [844, 390], [932, 430], [360, 740], [390, 844]]) {
+    const t = await L.open({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
+    for (const [boss, w, h] of [4, 9, 14].flatMap(i => SMALL.map(z => [i, ...z]))) {
+      if (t.at !== boss) { t.at = boss; await L.visit(t.page, boss, 5, 0, 0, 900); } await t.page.evaluate(() => gus.world.say(gus.world.L.hints[0].t, 30));
       await t.page.setViewportSize({ width: w, height: h }); await t.page.waitForTimeout(150);
       const over = await t.page.evaluate(() => { const b = ['h-opals', 'h-pots', 'h-lives', 'h-pause', 'boss', 'hint', 'stick', 'b-jump', 'b-whack'].map(i => [i, document.getElementById(i).getBoundingClientRect()]), out = []; if (b.some(([, r]) => !r.width)) out.push('something is missing'); b.forEach(([m, p], i) => b.slice(i + 1).forEach(([n, q]) => { if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) out.push(m + ' covers ' + n); })); return out; });
-      check(!over.length, `boss fight is clear at ${w}x${h} ${over}`);
+      check(!over.length, `boss fight ${boss + 1} is clear at ${w}x${h} ${over}`);
     }
     await t.close(); check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
   },

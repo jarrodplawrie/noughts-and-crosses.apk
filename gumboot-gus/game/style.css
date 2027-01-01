@@ -20,7 +20,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #h-pause { position: absolute; top: calc(12px + var(--t)); right: calc(14px + var(--r)); width: 48px; height: 48px; border-radius: 14px; background: rgba(28, 15, 46, .62); pointer-events: auto; display: flex; gap: 6px; align-items: center; justify-content: center; }
 #h-pause i { width: 7px; height: 20px; background: var(--cream); border-radius: 2px; }
 #boss { position: absolute; top: calc(8px + var(--t)); left: 50%; transform: translateX(-50%); text-align: center; font: 19px Chunk; color: #ff8d9f; paint-order: stroke; -webkit-text-stroke: 5px var(--ink); }
-#boss div { display: flex; gap: 5px; margin-top: 2px; } #boss i { width: 46px; height: 15px; background: #ef3b57; border: 3px solid var(--ink); border-radius: 5px; } #boss i.gone { background: #4a3a58; }
+#boss div { width: 199px; display: flex; gap: 5px; margin-top: 2px; } #boss i { flex: 1; height: 15px; background: #ef3b57; border: 3px solid var(--ink); border-radius: 5px; } #boss i.gone { background: #4a3a58; }
 #hint { position: absolute; left: 50%; top: calc(66px + var(--t)); transform: translate(-50%, -14px); max-width: min(560px, 80vw); padding: 6px 18px 7px; border-radius: 14px; background: var(--cream); color: var(--plum); border: 4px solid var(--plum); box-shadow: 0 5px 0 rgba(28, 15, 46, .55); text-align: center; line-height: 1.22; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
 #hint.on { opacity: 1; transform: translate(-50%, 0); }
 #hint.low { top: auto; bottom: calc(16px + var(--b)); max-width: min(420px, 48vw); }
@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .logo .l2 i { background-image: linear-gradient(#d9fff6 14%, #4fe0cb 42%, #1a9f9a 80%, #11706f); }
 #title .menu { width: 250px; }
 
-#map { justify-content: flex-start; } #map header { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 1060px; }
+#map { justify-content: flex-start; } #map header { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; width: 100%; max-width: 1060px; }
 #cards { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; width: 100%; max-width: 1060px; align-content: center; }
 .spot { position: relative; border-radius: 18px; overflow: hidden; border: 4px solid var(--cream); background: #3a1d60; box-shadow: 0 7px 0 var(--ink); text-align: left; padding: 0; display: flex; flex-direction: column; }
 .spot canvas { width: 100%; aspect-ratio: 1.25; object-fit: cover; object-position: 30% 50%; image-rendering: pixelated; display: block; }
@@ -71,18 +71,26 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #score { display: flex; gap: 12px 34px; flex-wrap: wrap; justify-content: center; } #score div { font: 30px/1.1 Chunk; } #score small { display: block; font: 16px Round; color: #d6c4ee; }
 #badges { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; } #badges div { display: flex; gap: 9px; align-items: center; padding: 7px 15px 7px 9px; border-radius: 14px; background: rgba(0, 0, 0, .34); opacity: .6; font-size: 17px; text-align: left; line-height: 1.1; } #badges div.on { opacity: 1; background: #6c3ea6; } #badges small { display: block; font-size: 14px; opacity: .85; }
 
+/* The three worlds, along the top of the map. */
+#worlds { display: flex; gap: 8px; } #worlds button { min-height: 44px; padding: 6px 14px 8px; border-radius: 14px; background: rgba(28, 15, 46, .6); color: #d6c4ee; font-size: 17px; line-height: 1.05; box-shadow: inset 0 0 0 3px #6c3ea6; }
+#worlds [aria-pressed=true] { background: var(--cream); color: var(--plum); box-shadow: 0 4px 0 var(--ink); } #worlds .shut:not([aria-pressed=true]) { opacity: .6; }
+#tally { max-width: 100%; text-wrap: balance; }
+#ending .tale { display: grid; gap: 12px; } .tale p { text-wrap: balance; }
+
 /* On a phone held sideways, keep the Baron's bar clear of the counters and the low hint clear of the thumbs. */
 @media (orientation: landscape) and (max-width: 960px) { #boss { left: calc(50vw + 52px + (var(--l) - var(--r)) / 2); } }
 @media (orientation: landscape) and (pointer: coarse) { #hint.low { left: calc(50vw - 36px + (var(--l) - var(--r)) / 2); max-width: min(420px, 100vw - 430px - var(--l) - var(--r)); width: max-content; } }
 @media (orientation: portrait) {
   #title { align-items: center; justify-content: space-between; padding-left: 20px; padding-top: calc(7vh + var(--t)); padding-bottom: calc(6vh + var(--b)); background: linear-gradient(rgba(28, 15, 46, .5), transparent 42%); }
   .logo { font-size: 17.5vw; } #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 480px; } .spot canvas { aspect-ratio: 1.7; }
+  #map header { flex-wrap: wrap; max-width: 480px; } #map h2 { font-size: 36px; } #worlds { order: 3; width: 100%; } #worlds button { flex: 1; padding: 6px 4px 8px; font-size: 16px; }
   #boss { top: calc(64px + var(--t)); } #hint.low { top: calc(122px + var(--t)); bottom: auto; max-width: 80vw; }
   .stat { font-size: 25px; } .stat img { width: 40px; height: 40px; } #h-pots { left: calc(118px + var(--l)); } #h-pots img { width: 35px; height: 35px; }
   #b-jump { bottom: calc(64px + var(--b)); } #b-whack { right: calc(86px + var(--r)); bottom: calc(176px + var(--b)); width: 84px; height: 84px; } #stick { bottom: calc(52px + var(--b)); left: calc(22px + var(--l)); } .menu.row { flex-direction: column; width: min(300px, 82vw); }
 }
 @media (orientation: landscape) and (max-height: 430px) {
   .screen { gap: 9px; } .menu { gap: 9px; } .menu button { font-size: 18px; min-height: 44px; padding: 6px 16px 8px; } .menu .big { font-size: 22px; } .spot span { font-size: 15px; } .spot small { font-size: 13px; } .spot em i { width: 18px; height: 18px; } .screen h2 { font-size: 32px; }
+  #map h2 { display: none; } #worlds { flex: 1; } #worlds button { flex: 1; padding: 4px 6px 6px; font-size: 16px; }
   #pause .menu { display: grid; grid-template-columns: 1fr 1fr; width: min(480px, 88vw); } .menu.list { display: grid; grid-template-columns: 1fr 1fr; width: min(620px, 90vw); } .menu.list p, .menu.list .big { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .spot.new { animation: none; } }

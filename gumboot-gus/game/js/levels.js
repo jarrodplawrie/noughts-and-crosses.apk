@@ -1,5 +1,5 @@
 'use strict';
-/* The level kit and the five levels. Distances are in metres or so: Gus is 1.4 tall, runs 8 a second,
+/* The level kit and the first world's five levels. Distances are in metres or so: Gus is 1.4 tall, runs 8 a second,
    clears about 6 with one jump and about 10 with a bubble hop. */
 
 const hash2 = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -12,6 +12,15 @@ const STYLE = {
   dirt: { top: 0xe2b070, side: 0xa8713f, tt: 2, t: 2, u: 2, lip: 0xc89450 },
   metal: { top: 0xaab4cc, side: 0x6a7698, tt: 8, t: 10, u: 1.5, lip: 0xffc928, thick: 1.6 },
   junk: { top: 0xa98a9c, side: 0xffffff, tt: 8, t: 29, u: 2, lip: 0x7a5a74 },
+  sand: { top: 0xffe6ac, side: 0xdcae6c, tt: 28, t: 2, u: 2, lip: 0xf0cd8c },
+  jetty: { top: 0xe2cba6, side: 0x8f775a, tt: 3, t: 3, u: 2, posts: 1, thick: .3 },
+  snow: { top: 0xffffff, side: 0x8fa6d0, tt: 42, t: 6, u: 2, lip: 0xf4faff },
+  ice: { top: 0xa9e6ff, side: 0x6cb2e4, tt: 43, t: 43, u: 2, lip: 0xe4f8ff, ice: 1 },
+  red: { top: 0xee8a52, side: 0xb2502e, tt: 2, t: 6, u: 2, lip: 0xd26a3a },
+  moss: { top: 0x6fae54, side: 0x6a5138, tt: 1, t: 4, u: 2, lip: 0x4f8a42, thick: .9 },
+  brick: { top: 0x9aa89e, side: 0x84685c, tt: 7, t: 7, u: 2, lip: 0xb4c0b0 },
+  steel: { top: 0xc4b2a2, side: 0x8a6450, tt: 8, t: 9, u: 1.5, lip: 0xffc928, thick: 1.3 },
+  deck: { top: 0xf2bf7e, side: 0xb8603e, tt: 3, t: 3, u: 2, lip: 0xfff0c8, thick: .6 },
 };
 
 class Builder {
@@ -24,7 +33,7 @@ class Builder {
   solid(s0, s1, x0, x1, y0, y1) { const b = { s0, s1, x0, x1, y0, y1 }; this.solidList.push(b); return b; }
   /** A walkable slab with its top at y. */
   ground(s0, s1, x0, x1, y = 0, style = 'grass', deep) {
-    const k = STYLE[style], d = deep || k.thick || 3.2; this.solid(s0, s1, x0, x1, y - d, y);
+    const k = STYLE[style], d = deep || k.thick || 3.2, b0 = this.solid(s0, s1, x0, x1, y - d, y); if (k.ice) b0.ice = true;
     const o = { c: rgb(k.side), top: rgb(k.top), t: k.t, tt: k.tt, u: k.u, under: k.thick, dark: .45 };
     for (let a = s0; a < s1 - .001; a += 8) {
       const b = Math.min(s1, a + 8), m = this.mb((a + b) / 2); m.box(x0, y - d, -b, x1, y, -a, o);
@@ -34,6 +43,11 @@ class Builder {
     if (k.posts) for (let s = s0 + .3; s <= s1; s += Math.max(1, s1 - s0 - .6) / Math.max(1, Math.round((s1 - s0) / 4))) for (const x of [x0 + .1, x1 - .1]) this.mb(s).cyl(x, y - 4, y + .35, -s, .15, .13, rgb(0x8a6040), { s: 6, t: T.BARK, lo: rgb(0x3a2a20) });
     return this;
   }
+  /** A moving floor from s0 to s1; v is its speed along the level. */
+  belt(s0, s1, v, y = 0, x = 0, hx = 1.6) { for (let s = s0 + .8; s < s1; s += Math.max(3, (s1 - s0 - 1.6) / Math.max(1, Math.round((s1 - s0) / 5)))) for (const q of [-hx + .15, hx - .15]) this.mb(s).cyl(x + q, y - 6, y - .5, -s, .14, .14, rgb(0x6a5a5a), { s: 6, t: T.RUST, lo: rgb(0x2a2028) }); return this.at('belt', (s0 + s1) / 2, x, y, { d: (s1 - s0) / 2, hx, v }); }
+  /** Something to go round, and something to jump. */
+  block(s, x, y, hs, hx, h, f) { this.solid(s - hs, s + hs, x - hx, x + hx, y, y + h); f(this.mb(s), x, y, -s, this.r); return this; }
+  hurdle(s, x0, x1, y = 0, a = 0xf4ece0, c = 0xe84a3a) { this.solid(s - .18, s + .18, x0, x1, y, y + .85); const m = this.mb(s), n = Math.max(1, Math.round((x1 - x0) / 2.4)); m.box(x0, y + .55, -s - .1, x1, y + .85, -s + .1, { c: rgb(a), t: T.PLANK, seg: 9 }); m.box(x0, y + .15, -s - .08, x1, y + .38, -s + .08, { c: rgb(c), t: T.PLANK, seg: 9 }); for (let i = 0; i <= n; i++) { const x = lerp(x0 + .2, x1 - .2, i / n); m.box(x - .1, y, -s - .14, x + .1, y + 1, -s + .14, { c: rgb(0x8a6040), t: T.PLANK }); } return this; }
   at(type, s, x = 0, y = 0, o = {}) { this.spawns.push(Object.assign({ type, s, x, y }, o)); return this; }
   pots(kind, list, y = 0) { for (const [s, x, n] of list) this.at('pot', s, x, n === undefined ? y : n, { kind }); return this; }
   stack(s, x, y, kinds) { kinds.forEach((kind, i) => this.at('pot', s, x, y + i * .92, { kind })); return this; }
@@ -73,7 +87,7 @@ class Builder {
       return [x, y, -s];
     };
     const top = o.open ? Math.round(n * .5) : n;
-    for (let s = s0; s < s1 - .01; s += 2.5) { const e = Math.min(s1, s + 2.5), m = this.mb((s + e) / 2); for (let i = 0; i < top; i++) { const A = R0(s, i), B = R0(s, i + 1), C = R0(e, i + 1), D = R0(e, i), K = (q, j) => { const g = .62 + noise2(q * .5, j * 1.3) * .3 - (j < 3 || j > n - 3 ? .18 : 0); return [col[0] * g, col[1] * g, col[2] * g]; }; m.quad(D, C, B, A, col, T.ROCK, 1, 1, [K(e, i), K(e, i + 1), K(s, i + 1), K(s, i)], s / 2.5 % 4, i); } }
+    for (let s = s0; s < s1 - .01; s += 2.5) { const e = Math.min(s1, s + 2.5), m = this.mb((s + e) / 2); for (let i = 0; i < top; i++) { const A = R0(s, i), B = R0(s, i + 1), C = R0(e, i + 1), D = R0(e, i), K = (q, j) => { const g = .62 + noise2(q * .5, j * 1.3) * .3 - (j < 3 || j > n - 3 ? .18 : 0); return [col[0] * g, col[1] * g, col[2] * g]; }; m.quad(D, C, B, A, col, o.tile || T.ROCK, o.tile ? 2 : 1, 1, [K(e, i), K(e, i + 1), K(s, i + 1), K(s, i)], s / 2.5 % 4, i); } }
     return this;
   }
 
@@ -254,12 +268,3 @@ function yard() {
   b.route = [[0, 0], [60, 0]];
   return b.build();
 }
-
-/** In playing order. tip is the line on the loading card. */
-const LEVELS = [
-  { id: 'creek', name: 'Reedy Creek', make: creek, par: 75, tip: 'Somebody has turned the creek to gloop.' },
-  { id: 'mine', name: 'Opal Diggings', make: mine, par: 80, tip: 'Mind your head. And your tail.' },
-  { id: 'farm', name: 'Gobbler Gallop', make: farm, par: 70, tip: 'Run at the camera. Do not look back.' },
-  { id: 'storm', name: 'Stormtop Silos', make: storm, par: 85, tip: 'Rubber boots are good against lightning. Mostly.' },
-  { id: 'yard', name: 'The Bin Baron', make: yard, par: 90, tip: 'Return to sender.' },
-];

@@ -92,7 +92,7 @@ class Pot extends Ent {
     const hot = this.fuse > 0, k = hot ? .5 + .5 * Math.sin(this.fuse * 30) : 0, w = Math.sin(this.t * 40) * this.wob * .09 + (hot ? Math.sin(this.t * 60) * .07 : 0), sq = 1 - this.wob * .2;
     const o = this.fly ? { rx: this.fly.t * 14, y: .4 } : { rz: w, sx: 2 - sq, sy: sq, sz: 2 - sq };
     if (this.kind === 'tyre') { o.sx = o.sz = 1 + this.wob * .15; o.sy = 1 - this.wob * .4; }
-    R.draw(Models.get(POT_MODEL[this.kind]), this.mat((this.s * 3 + this.x) % .5 + (this.w.camAt(this.s).phi > 2 ? Math.PI : 0), o), null, hot ? [k, k * .3, k * .3] : null);
+    R.draw(Models.get(this.d.model || POT_MODEL[this.kind]), this.mat((this.s * 3 + this.x) % .5 + (this.w.camAt(this.s).phi > 2 ? Math.PI : 0), o), null, hot ? [k, k * .3, k * .3] : null);
     this.shade(this.kind === 'tyre' ? .85 : .58, .42);
     if (this.fly) { const p = this.w.path.at(this.s, this.x, this.y + .4, P0); R.sprite(p.x, p.y, p.z, .7, [1, .5, .3], T.GLOW, true); }
   }
@@ -139,7 +139,7 @@ class Clank extends Foe {
 class Magpie extends Foe {
   constructor(w, d) { super(w, d); this.r = .55; this.h = .7; }
   act() { const v = this.pace(4.4); this.y = this.oy + .75 + .45 * Math.cos(v * 3); if ((this.t * 60 | 0) % 200 === 0) this.w.sfx('warble', { at: this }); }
-  draw() { const m = this.mat(this.face, this.pose({ y: .35 })), f = Math.sin(this.t * 17) * .7; R.draw(Models.get('magBody'), m); R.draw(Models.get('magWing'), Models.J(m, .2, .1, 0, 0, 0, f)); R.draw(Models.get('magWing'), Models.J(m, -.2, .1, 0, Math.PI, 0, f)); this.shade(.5, .4); }
+  draw() { const k = this.d.skin || 'mag', m = this.mat(this.face, this.pose({ y: .35 })), f = Math.sin(this.t * 17) * .7; R.draw(Models.get(k + 'Body'), m); R.draw(Models.get(k + 'Wing'), Models.J(m, .2, .1, 0, 0, 0, f)); R.draw(Models.get(k + 'Wing'), Models.J(m, -.2, .1, 0, Math.PI, 0, f)); this.shade(.5, .4); }
 }
 /** A prickly burr that rolls from side to side, or bowls down the path at Gus. */
 class Burr extends Foe {
@@ -149,7 +149,7 @@ class Burr extends Foe {
     else if (!this.on) { if (this.s - p.s < 21 && p.s < this.s) { this.on = true; this.w.sfx('rumble', { at: this }); } }
     else { this.s -= 6 * dt; this.roll -= 12 * dt; const g = this.w.groundAt(this.s, this.x, this.y + .6); if (this.y > g) { this.vy = (this.vy || 0) - 26 * dt; this.y = Math.max(g, this.y + this.vy * dt); } else { this.vy = 0; this.y = Math.max(g, this.y); } if (this.y < -6 || this.s < this.os - 46) { this.s = this.os; this.y = this.oy; this.vy = 0; this.on = false; } }
   }
-  draw() { const o = this.pose({ y: .5 }); if (this.d.bowl) o.rx = -this.roll; else { o.rz = -this.roll; } R.draw(Models.get('burr'), this.mat(0, o)); this.shade(.55, .45); }
+  draw() { const o = this.pose({ y: .5 }); if (this.d.bowl) o.rx = -this.roll; else { o.rz = -this.roll; } R.draw(Models.get(this.d.skin || 'burr'), this.mat(0, o)); this.shade(.55, .45); }
 }
 
 class Stomper extends Ent {
@@ -176,7 +176,7 @@ class Spark extends Ent {
   }
   draw() {
     for (const s of [-1, 1]) R.draw(Models.get('sparkPost'), this.mat(0, { x: s * this.w2 }), null, this.on ? [.3, .4, .5] : null);
-    if (this.on || (this.warn && Math.sin(this.t * 50) > .4)) { const m = this.mat(Math.PI, { x: this.w2, sx: -this.w2 * 2, y: .15, sy: this.on ? 1 : .5, sz: 1 }); R.glass(Models.get('bolt'), m, [1, 1, 1, 1], true, [Math.floor(this.t * 24) * .37, Math.floor(this.t * 24) & 1 ? .5 : 0]); }
+    if (this.on || (this.warn && Math.sin(this.t * 50) > .4)) { const m = this.mat(Math.PI, { x: this.w2, sx: -this.w2 * 2, y: .15, sy: this.on ? 1 : .5, sz: 1 }); const f = [Math.floor(this.t * 24) * .37, Math.floor(this.t * 24) & 1 ? .5 : 0]; if (this.w.L.look.back === 'sky') R.glass(Models.get('bolt'), m, [.5, .05, .75, 1], false, f); /* White on white cloud would be unfair. */ else R.glass(Models.get('bolt'), m, [1, 1, 1, 1], true, f); }
   }
 }
 class Cart extends Ent {
@@ -212,11 +212,11 @@ class Crumble extends Ent {
     if (this.st > .62 && this.st < 3) { this.v -= 26 * dt; this.y += this.v * dt; this.solid.y0 = -99; this.solid.y1 = -98; }
     if (this.st >= 3) { this.st = 0; this.v = 0; this.y = this.y0; this.box(); this.w.fx('puff', this.s, this.x, this.y); }
   }
-  draw() { const k = this.st && this.st < .62 ? Math.sin(this.t * 70) * .05 : 0; if (this.y > this.y0 - 14) R.draw(Models.get('crumble'), this.mat(Math.PI, { sx: this.hx, sz: this.hs, x: k, rz: this.st > .62 ? (this.st - .62) * .9 : 0 })); }
+  draw() { const k = this.st && this.st < .62 ? Math.sin(this.t * 70) * .05 : 0; if (this.y > this.y0 - 14) R.draw(Models.get(this.d.model || 'crumble'), this.mat(Math.PI, { sx: this.hx, sz: this.hs, x: k, rz: this.st > .62 ? (this.st - .62) * .9 : 0 })); }
 }
 
 class Bell extends Ent {
-  constructor(w, d) { super(w, d); this.r = 1.1; this.h = 2; this.rung = w.check && w.check.s >= this.s - .1; this.sw = 0; }
+  constructor(w, d) { super(w, d); this.r = d.r || 1.1; this.h = 2; this.rung = w.check && w.check.s >= this.s - .1; this.sw = 0; }
   update(dt) { this.t += dt; this.sw = Math.max(0, this.sw - dt * .5); }
   touch() { if (this.rung) return; this.rung = true; this.sw = 1; this.w.checkpoint(this); }
   whack() { this.touch(); }
@@ -230,40 +230,48 @@ class Valve extends Ent {
   draw() { const m = this.mat(Math.PI), k = this.hit ? 0 : .5 + .5 * Math.sin(this.t * 5); R.draw(Models.get('valveBase'), m); R.draw(Models.get('valveWheel'), Models.J(m, 0, 1.66, 0, this.turn, .0), null, [k * .35, k * .2, k * .1]); this.shade(1.2, .5); }
 }
 
-/** The Gobbler: a runaway harvester that chases Gus towards the camera. */
+/** The Gobbler: a runaway harvester that chases Gus towards the camera. With `ball`, a rolling mountain of rubbish instead. */
 class Gobbler extends Ent {
-  constructor(w, d) { super(w, d); this.from = d.s; this.to = d.to; this.start = w.check && w.check.s > d.s ? w.check.s : d.s; this.s = this.start - 15; this.on = false; this.done = false; this.spin = 0; }
+  constructor(w, d) { super(w, d); this.from = d.s; this.to = d.to; this.start = w.check && w.check.s > d.s ? w.check.s : d.s; this.s = this.start - 15; this.on = false; this.done = false; this.spin = 0; this.v = 0; this.up = d.drop ? 16 : 0; if (w.check && w.check.s > d.to) { this.done = true; this.s = d.to; this.gone = !!d.ball; } }
   update(dt, p) {
     this.t += dt;
-    if (!this.on) { if (p.s > this.start + 1.5 && !this.done) { this.on = true; this.w.sfx('horn'); } this.spin += dt * 2; return; }
+    if (!this.on) { if (p.s > this.start + 1.5 && !this.done) { this.on = true; this.w.sfx(this.d.ball ? 'rumble' : 'horn'); } this.spin += dt * 2; return; }
+    if (this.up > 0) { this.up -= dt * 30; if (this.up > 0) return; this.up = 0; this.w.sfx('stomp'); this.w.shake(.7); this.w.fx('dust', this.s, 0, .2); }
     if (this.done) { this.v = Math.max(0, this.v - dt * 20); this.spin += dt * this.v; return; }
-    const gap = p.s - this.s; this.v = p.state === 'dead' ? 2 : gap > 15 ? 9.5 : gap > 10 ? 7.3 : 6.1; this.s += this.v * dt; this.spin += dt * 9;
-    if (this.s > this.to) { this.done = true; this.w.boom(this.s + 1, 0, 1, 0); this.w.sfx('crash'); this.w.shake(.8); return; }
+    const gap = p.s - this.s; this.v = p.state === 'dead' ? 2 : (gap > 15 ? 9.5 : gap > 10 ? 7.3 : 6.1) + (this.d.v || 0); this.s += this.v * dt; this.spin += dt * 9;
+    if (this.s > this.to) { this.done = true; this.w.boom(this.s + 1, 0, 1, 0); this.w.sfx('crash'); this.w.shake(.8); if (this.d.ball) { this.gone = true; for (let i = 0; i < 6; i++) this.w.fx('smash', this.s + (i % 3 - 1) * 2, (i - 2.5) * 1.2, 1 + i % 2 * 2, { c: [0xb56a3c, 0x8fa3ad, 0xc9b27a][i % 3] }); } return; }
     if (gap < 2.2 && p.y < 5) p.hurt('flat', this, true);
     for (const e of this.w.ents) if (!e.gone && e.s < this.s + 2 && e.s > this.s - 3) { if (e instanceof Pot) { e.gone = true; this.w.fx('smash', e.s, e.x, e.y + .4, { c: 0xe0b050 }); this.w.sfx('smash', { v: .4 }); } else if (e.foe && !e.out) { e.gone = true; this.w.fx('puff', e.s, e.x, e.y + .4); } }
     if ((this.t * 60 | 0) % 7 === 0) this.w.fx('chaff', this.s + 1, (Math.random() - .5) * 8, .5);
     if ((this.t * 60 | 0) % 40 === 0) this.w.shake(.07);
   }
-  draw() { const m = this.mat(0, { y: Math.sin(this.t * 30) * .04, rz: Math.sin(this.t * 7) * .012 }); R.draw(Models.get('gobbler'), m, null, [.08, .06, .05]); R.draw(Models.get('reel'), Models.J(m, 0, 1.25, .75, 0, this.spin), null, [.1, .08, .05]); }
+  draw() {
+    if (this.d.ball) { if (this.d.drop && !this.on) return; R.draw(Models.get('bigBall'), this.mat(0, { y: 3.2 + this.up, rx: this.s / 3.2 }), null, [.1, .09, .1]); return this.shade(3.4, .6); }
+    const m = this.mat(0, { y: Math.sin(this.t * 30) * .04, rz: Math.sin(this.t * 7) * .012 }); R.draw(Models.get('gobbler'), m, null, [.08, .06, .05]); R.draw(Models.get('reel'), Models.J(m, 0, 1.25, .75, 0, this.spin), null, [.1, .08, .05]); }
 }
 
 /** Baron Binsworth Beakley in his wheelie-bin war machine. Whack his own fizz cans back at him. */
 class Baron extends Ent {
-  constructor(w, d) { super(w, d); this.hp = w.bossHp || 4; this.state = 'taunt'; this.st = 0; this.n = 0; this.balls = []; this.rings = []; this.beaten = false; this.arm = 0; this.hitT = 0; w.boss = this; this.can = null; this.hopY = 0; }
+  constructor(w, d) { super(w, d); this.name = 'The Baron'; this.two = !!d.two; this.max = this.two ? 6 : 4; this.hp = w.bossHp || this.max; this.state = 'taunt'; this.st = 0; this.n = 0; this.balls = []; this.rings = []; this.beaten = false; this.arm = 0; this.hitT = 0; w.boss = this; this.can = null; this.hopY = 0; this.sweeps = []; this.turn = 0; }
   go(s) { this.state = s; this.st = 0; }
-  get rage() { return 4 - this.hp; }
+  /** 0 at first, rising towards 4 as he loses. */
+  get rage() { return (this.max - this.hp) * 4 / this.max; }
   update(dt, p) {
     const w = this.w; this.t += dt; this.st += dt; this.hitT = Math.max(0, this.hitT - dt); this.arm = Math.max(0, this.arm - dt * 2.5);
+    w.pull = 0;
     if (this.beaten) {
       if (this.st < 2.4) { if ((this.st * 60 | 0) % 14 === 0) w.boom(this.s + (Math.random() - .5) * 2, this.x + (Math.random() - .5) * 3, 1 + Math.random() * 2, 0); }
       else if (!this.out) { this.out = .01; w.sfx('squawk', { p: 1.3 }); w.boom(this.s, this.x, 2, 0); w.shake(.8); w.add(new Valve(w, { s: d2(this), x: 0, y: 0 })); w.fx('puff', d2(this), 0, .5); w.say('The valve! Whack it!'); }
       else this.out += dt;
     } else {
-      if (this.state !== 'hurt') this.x = damp(this.x, Math.sin(this.t * (.7 + this.rage * .15)) * 4.5, 3, dt);
+      if (this.state !== 'hurt') this.x = damp(this.x, this.state === 'suck' ? 0 : Math.sin(this.t * (.7 + this.rage * .15)) * 4.5, 3, dt);
       const gapT = 1.25 - this.rage * .17;
       if (this.state === 'taunt' && this.st > 2) this.go('throw');
-      if (this.state === 'throw' && this.st > gapT) { this.st = 0; this.lob(p); if (++this.n >= 3 + this.rage) { this.n = 0; this.go(this.rage >= 1 ? 'slam' : 'can'); } }
-      if (this.state === 'slam') { this.hopY = this.st < .9 ? Math.sin(this.st / .9 * Math.PI) * 2.4 : 0; if (this.st > .9) { w.sfx('stomp'); w.shake(.4); this.rings.push({ s: this.s, x: this.x, r: 1, hit: false }); if (this.rage >= 3 && !this.twice) { this.twice = true; this.go('slam'); } else { this.twice = false; this.go('can'); } } }
+      if (this.state === 'throw' && this.st > gapT) { this.st = 0; this.lob(p); if (++this.n >= 3 + this.rage) { this.n = 0; this.go(this.two ? ['sweep', 'slam', 'suck'][this.turn++ % 3] : this.rage >= 1 ? 'slam' : 'can'); } }
+      if (this.state === 'slam') { this.hopY = this.st < .9 ? Math.sin(this.st / .9 * Math.PI) * 2.4 : 0; if (this.st > .9) { w.sfx('stomp'); w.shake(.4); this.rings.push({ s: this.s, x: this.x, r: 1, hit: false }); if (this.rage >= 2.6 && !this.twice) { this.twice = true; this.go('slam'); } else { this.twice = false; this.go('can'); } } }
+      /* Second time round: a live wire dragged across the floor, and a vacuum that pulls Gus at the electric fence. */
+      if (this.state === 'sweep') { const k = this.rage > 1.9 ? 3 : 2; if (this.n < k && this.st > .5 + this.n * 1.05) { this.n++; this.arm = 1; w.sfx('zap'); this.sweeps.push({ s: 15.4, hit: false }); } if (this.st > 1.6 + k * 1.05) { this.n = 0; this.go('can'); } }
+      if (this.state === 'suck') { if (this.st < .05) w.say('Run! He has got a vacuum!', 2); if (this.st > .7 && this.st < 3.3) { w.pull = 5 + this.rage * .25; if ((this.st * 60 | 0) % 50 === 0) w.sfx('rumble'); if ((this.st * 60 | 0) % 3 === 0) w.fx('suck', p.s + (Math.random() - .5) * 8, (Math.random() - .5) * 12, Math.random() * 2); if (p.s > 14.4) p.hurt('zap', this); } if (this.st > 3.7) this.go('can'); }
       if (this.state === 'can' && this.st > 1.1) { const q = { s: clamp(p.s + (p.s > 8 ? -3.5 : 3.5), 3, 13), x: clamp(-p.x * .5 + (Math.random() - .5) * 3, -5, 5) }; this.toss(q); this.go('wait'); }
       if (this.state === 'wait' && (!this.can || this.can.gone) && this.st > 1.5) this.go('throw');
       if (this.state === 'hurt') { this.hopY = 0; if (this.st > 1.7) { if (this.hp <= 0) { this.beaten = true; this.st = 0; w.music('hush'); } else this.go('throw'); } }
@@ -276,6 +284,8 @@ class Baron extends Ent {
     this.balls = this.balls.filter(b => !b.gone);
     for (const r of this.rings) { r.r += dt * 7.5; const d = Math.hypot(p.s - r.s, p.x - r.x); if (!r.hit && Math.abs(d - r.r) < .5 && p.y < .55) { r.hit = true; p.hurt('zap', r); } }
     this.rings = this.rings.filter(r => r.r < 24);
+    for (const q of this.sweeps) { q.s -= dt * 7.5; if (!q.hit && Math.abs(p.s - q.s) < .45 && p.y < .6) { q.hit = true; p.hurt('zap', q); } }
+    this.sweeps = this.sweeps.filter(q => q.s > -3);
   }
   lob(p) { const lead = .35 + Math.random() * .3; this.arm = 1; this.w.sfx('throw'); this.balls.push({ t: 0, T: 1.15 - this.rage * .07, s: this.s, x: this.x, y: 3, s0: this.s, x0: this.x, s1: clamp(p.s + p.vs * lead, 1, 15), x1: clamp(p.x + p.vx * lead, -6.3, 6.3) }); }
   toss(q) { this.arm = 1; this.w.sfx('throw', { p: 1.4 }); this.balls.push({ can: true, t: 0, T: 1.1, s: this.s, x: this.x, y: 3, s0: this.s, x0: this.x, s1: q.s, x1: q.x }); }
@@ -284,11 +294,13 @@ class Baron extends Ent {
     const w = this.w, f = Math.PI, hit = this.hitT > 0, j = hit ? Math.sin(this.t * 50) * .12 : 0, e = hit && Math.sin(this.t * 40) > 0 ? [.8, .3, .2] : null;
     const m = this.mat(f, { sc: 1.4, y: this.hopY, x: j, rz: Math.sin(this.t * 3) * .03 + (this.beaten ? Math.sin(this.t * 30) * .05 : 0) });
     if (!this.out || this.out < .1) R.draw(Models.get('baronMech'), m, null, e); else if (this.out) R.draw(Models.get('baronMech'), this.mat(f, { sx: 1.4, sy: .6, sz: 1.4, rz: .25 }), [.35, .32, .35, 1]);
+    if (this.two && !this.out) R.draw(Models.get('baronKit'), m, null, this.state === 'suck' ? [.3 + .2 * Math.sin(this.t * 30), .1, 0] : e);
     if (!this.out) for (const s of [-1, 1]) R.draw(Models.get('baronArm'), Models.J(m, s * 1.35, 2, 0, 0, s > 0 ? -2.6 * this.arm - .5 : -.5 + Math.sin(this.t * 4) * .3, s * .35), null, e);
     const fl = this.out ? { sc: 1.4, y: 3.6 + this.out * 11 - this.out * this.out * 1.2, s: this.out * 9, rx: this.out * 7 } : null;
     if (!fl || this.out < 3) { const b = fl ? this.mat(f, fl) : Models.J(m, 0, 2.55, 0); R.draw(Models.get('baronBody'), b, null, e); const ha = this.state === 'taunt' || this.state === 'wait' ? Math.sin(this.t * 14) * .14 : 0; R.draw(Models.get('baronHead'), Models.J(b, 0, 1.14, .12, Math.sin(this.t * 1.9) * .35, ha + (hit ? -.5 : .08)), null, e); }
     for (const b of this.balls) { const p = w.path.at(b.s, b.x, b.y, P0); R.draw(Models.get(b.can ? 'fizz' : 'junkBall'), M4.trs(p.x, p.y, p.z, b.t * 5, b.t * 7)); const g = w.path.at(b.s1, b.x1, 0, P0); R.shadow(g.x, g.y, g.z, lerp(.5, 1.35, b.t / b.T), .7); }
     for (const r of this.rings) { const p = w.path.at(r.s, r.x, .05, P0); R.glass(Models.get('ring'), M4.trs(p.x, p.y, p.z, 0, 0, 0, r.r, 1.3, r.r), [1, 1, 1, .9], true); }
+    for (const q of this.sweeps) { const p = w.path.at(q.s, 7, .05, P0), f = Math.floor(this.t * 24) * .37; R.glass(Models.get('bolt'), M4.trs(p.x, p.y, p.z, Math.PI, 0, 0, 14, .55, 1), [1, 1, 1, 1], true, [f, 0]); }
     if (!this.out) { const g = w.path.at(this.s, this.x, this.y, P0); R.shadow(g.x, g.y, g.z, 2.6, .5); }
   }
 }
@@ -299,7 +311,7 @@ const KINDS = { opal: Opal, pot: Pot, toad: Toad, clank: Clank, magpie: Magpie, 
 /* ---------- Gus ---------- */
 class Player {
   constructor(w, s, x, y) {
-    Object.assign(this, { w, s, x, y, vs: 0, vx: 0, vy: 0, face: 0, state: 'play', st: 0, on: null, ground: true, coyote: 0, buffer: 0, air: 1, whackT: 0, cool: 0, whackId: 0, safe: 0, shield: 0, held: false, bounced: false, run: 0, land: 0, hopT: 0, groundY: y, idle: 0, sank: 0 });
+    Object.assign(this, { w, s, x, y, vs: 0, vx: 0, vy: 0, face: 0, state: 'play', st: 0, on: null, ground: true, coyote: 0, buffer: 0, air: 1, whackT: 0, cool: 0, whackId: 0, safe: 0, shield: 0, held: false, bounced: false, run: 0, land: 0, hopT: 0, groundY: y, idle: 0, sank: 0, ride: null });
   }
   bounce(v) { this.vy = v; this.bounced = true; this.ground = false; this.on = null; this.air = 1; this.coyote = 0; this.w.sfx('bounce'); }
   hurt(how, by, sure) {
@@ -320,16 +332,16 @@ class Player {
     let ix = inp.x, iy = inp.y; const mag = Math.hypot(ix, iy); if (mag > 1) { ix /= mag; iy /= mag; }
     if (this.state === 'win') { ix = iy = 0; this.face = turnTo(this.face, 1.15, 5, dt); }
     const phi = w.camAt(this.s).phi, c = Math.cos(phi), n = Math.sin(phi), ts = (ix * n + iy * c) * RUN; let tx = (ix * c - iy * n) * RUN;
-    const moving = mag > .12 && this.state === 'play';
+    const moving = (mag > .12 || this.ride) && this.state === 'play', emu = this.ride; if (emu) tx = ix * 7.2;
     /* In side-on stretches, ease back to the middle of the path. */
     if (Math.abs(n) > .7 && Math.abs(iy) < .35) tx = clamp((w.lane(this.s) - this.x) * 4, -4, 4);
-    const a = (this.ground ? 62 : 44) * dt, to = (v, t) => v + clamp(t - v, -a, a); this.vs = to(this.vs, moving ? ts : 0); this.vx = to(this.vx, moving || Math.abs(n) > .7 ? tx : 0);
-    if (moving) { this.face = turnTo(this.face, Math.atan2(Math.abs(n) > .7 && Math.abs(iy) < .35 ? 0 : tx, ts), 16, dt); this.idle = 0; } else this.idle += dt;
+    const a = (this.ground ? (this.on && this.on.ice && !emu ? 13 : 62) : 44) * dt, to = (v, t) => v + clamp(t - v, -a, a); this.vs = emu && this.state === 'play' ? Math.min(emu.v, this.vs + 16 * dt) : to(this.vs, moving ? ts : 0); this.vx = to(this.vx, moving || Math.abs(n) > .7 ? tx : 0);
+    if (emu) this.face = turnTo(this.face, this.vx * .05, 16, dt); else if (moving) { this.face = turnTo(this.face, Math.atan2(Math.abs(n) > .7 && Math.abs(iy) < .35 ? 0 : tx, ts), 16, dt); this.idle = 0; } else this.idle += dt;
     this.run += Math.hypot(this.vs, this.vx) * dt;
 
     this.held = inp.jump; this.buffer = inp.jumpPress ? .14 : this.buffer - dt; this.coyote = this.ground ? .11 : this.coyote - dt;
     if (this.buffer > 0 && this.state === 'play') {
-      if (this.ground || this.coyote > 0) { this.vy = JUMP; this.ground = false; this.on = null; this.coyote = 0; this.buffer = 0; this.air = 1; this.bounced = false; w.sfx('jump'); w.fx('step', this.s, this.x, this.y); }
+      if (this.ground || this.coyote > 0) { this.vy = emu ? 12.4 : JUMP; this.ground = false; this.on = null; this.coyote = 0; this.buffer = 0; this.air = 1; this.bounced = false; w.sfx('jump'); w.fx('step', this.s, this.x, this.y); }
       else if (this.air > 0) { this.vy = Math.max(HOP, this.vy); this.air--; this.buffer = 0; this.bounced = false; this.hopT = .45; w.sfx('hop'); w.fx('bubbles', this.s, this.x, this.y); }
     }
     if (inp.whackPress && this.cool <= 0 && this.state === 'play') { this.whackT = .42; this.cool = .5; this.whackId++; w.sfx('whack'); }
@@ -352,11 +364,14 @@ class Player {
   }
   /** Sideways movement with walls and small steps. */
   slide(dt) {
+    const drift = (this.ground && this.on && this.on.belt || 0) + (this.ground && this.w.pull || 0);
     for (const ax of ['s', 'x']) {
-      const v = (ax === 's' ? this.vs : this.vx) * dt; if (!v) continue; this[ax] += v;
+      const v = (ax === 's' ? this.vs + drift : this.vx) * dt; if (!v) continue; this[ax] += v;
       for (const b of this.w.solids(this.s)) {
         if (this.s + PR <= b.s0 || this.s - PR >= b.s1 || this.x + PR <= b.x0 || this.x - PR >= b.x1 || this.y + PH <= b.y0 || this.y >= b.y1 - .02) continue;
         if (b.y1 - this.y < .36 && this.vy <= 0) { this.y = b.y1; continue; }
+        /* At a gallop, pots burst and anything harder ends the ride. */
+        if (this.ride && ax === 's') { const e = b.ent; if (e && e.smash) { if (e.counts) e.kind === 'fizz' ? e.whack(this) : e.smash(this, false); continue; } return this.die('bump'); }
         const lo = b[ax + '0'], hi = b[ax + '1'], from = this[ax] - v;
         if (from <= (lo + hi) / 2) this[ax] = Math.min(this[ax], lo - PR - .001); else this[ax] = Math.max(this[ax], hi + PR + .001);
         if (ax === 's') this.vs = 0; else this.vx = 0;
@@ -384,7 +399,7 @@ class World {
   /** L is a built level; hooks: {sfx, fx, emit, say, shake, music}. */
   constructor(L, hooks = {}) { this.L = L; this.path = L.path; this.hooks = hooks; this.time = 0; this.clock = 0; this.opals = 0; this.pots = 0; this.deaths = 0; this.check = null; this.won = 0; this.done = new Set(); this.pend = new Set(); this.bossHp = 0; this.total = L.spawns.filter(d => d.type === 'pot' && !['drum', 'tyre'].includes(d.kind)).length; this.spawn(); }
   spawn() {
-    this.pend.clear(); this.boss = null; this.pots = 0; for (const d of this.done) if (d.type === 'pot') this.pots++;
+    this.pend.clear(); this.boss = null; this.pull = 0; this.pots = 0; for (const d of this.done) if (d.type === 'pot') this.pots++;
     this.ents = []; this.player = null; const c = this.check || { s: this.L.start[0], x: this.L.start[1], y: this.L.start[2] };
     for (const d of this.L.spawns) if (!this.done.has(d)) this.ents.push(new KINDS[d.type](this, d));
     this.player = new Player(this, c.s, c.x, c.y); this.hintAt = this.hintAt || 0;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Gumboot Gus</title>
-<meta name="claude:search" content="A 3D platform game in the style of mid-1990s consoles. Gus, a purple platypus in yellow gumboots, runs, bubble-hops and tail-whacks through a creek, an opal mine, a farm chase and a stormy rooftop to beat a junk-hoarding ibis. Chunky pixels, touch controls, keyboard and gamepad. A retro mascot corridor platformer with five levels.">
+<meta name="claude:search" content="A 3D platform game in the style of mid-1990s consoles. Gus, a purple platypus in yellow gumboots, runs, bubble-hops and tail-whacks through creeks, mines, snowfields, treetops, factories and airships, rides an emu, and chases down a junk-hoarding ibis. Chunky pixels, touch controls, keyboard and gamepad. A retro mascot corridor platformer with fifteen levels in three worlds.">
 <meta name="theme-color" content="#1c0f2e">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -35,7 +35,7 @@
 </section>
 
 <section id="map" class="screen dim" hidden>
-  <header><h2>Pick a spot</h2><button data-go="title" class="small">Back</button></header>
+  <header><h2>Pick a spot</h2><div id="worlds"></div><button data-go="title" class="small">Back</button></header>
   <div id="cards"></div>
   <p id="tally"></p>
 </section>
@@ -55,6 +55,7 @@
     <button data-opt="chunky">Chunky pixels<b></b></button>
     <button data-opt="tv">Old TV lines<b></b></button>
     <button data-opt="ruby" hidden>Ruby gumboots<b></b></button>
+    <button data-opt="opal" hidden>Opal gumboots<b></b></button>
     <p class="keys">Keyboard: arrows or WASD to run, Space to jump, X to whack, Esc to pause. Gamepads work too.</p>
     <button data-go="closeoptions" class="big">Done</button>
   </div>
@@ -73,10 +74,10 @@
 </section>
 
 <section id="ending" class="screen dim" hidden>
-  <h2>The creek runs clear!</h2>
-  <p>The Baron was last seen head-first in a skip. The water is sweet, the frogs are singing, and Gus has gone for a paddle.</p>
+  <h2></h2>
+  <div class="tale"></div>
   <p id="endtally"></p>
-  <div class="menu"><button data-go="map" class="big">Back to the map</button></div>
+  <div class="menu"><button data-go="onward" class="big"></button></div>
 </section>
 
 <section id="nogl" class="screen solid" hidden><h2>No 3D here</h2><p>This game needs WebGL, and this browser has it turned off or does not support it.</p></section>
@@ -85,8 +86,12 @@
 <script src="js/tex.js"></script>
 <script src="js/gl.js"></script>
 <script src="js/models.js"></script>
+<script src="js/models2.js"></script>
 <script src="js/world.js"></script>
+<script src="js/things.js"></script>
 <script src="js/levels.js"></script>
+<script src="js/levels2.js"></script>
+<script src="js/levels3.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/view.js"></script>
 <script src="js/main.js"></script>

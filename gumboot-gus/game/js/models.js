@@ -59,7 +59,8 @@ const Models = (() => {
     m.box(-.145, -.44, -.13, .145, -.385, .33, { c: c('sole'), dark: .8 });
     m.ball(0, -.33, .24, .1, .07, .1, rgb(0xfff0a0), { s: 7, r: 4 });
   };
-  make.rubyLeg = m => { const k = PAL.boot, d = PAL.bootDark; PAL.boot = 0xf0284e; PAL.bootDark = 0xa01034; make.gusLeg(m); PAL.boot = k; PAL.bootDark = d; };
+  const inBoots = (a, b) => m => { const k = PAL.boot, d = PAL.bootDark; PAL.boot = a; PAL.bootDark = b; make.gusLeg(m); PAL.boot = k; PAL.bootDark = d; };
+  make.rubyLeg = inBoots(0xf0284e, 0xa01034); make.opalLeg = inBoots(0x8ff5e4, 0xb86ae8);
   make.gusTail = m => {
     m.ball(0, 0, -.12, .13, .09, .2, c('furDark'));
     m.ball(0, 0, -.48, .28, .06, .37, shade(0xa869c8, .7, 1.1), { s: 12, r: 6, t: T.WEAVE, us: 3, vs: 3 });
@@ -208,7 +209,7 @@ const Models = (() => {
     const body = J(q, 0, .42, 0); D('gusBody', body);
     const head = J(body, 0, .44, .02, p.hy, p.hx, p.hz); D('gusHead', head); D('gusJaw', J(head, 0, .05, .24, 0, p.jaw));
     D('gusArm', J(body, -.24, .36, 0, 0, p.alx, -p.alz)); D('gusArm', J(body, .24, .36, 0, 0, p.arx, p.arz));
-    const leg = View.boots ? 'rubyLeg' : 'gusLeg'; D(leg, J(q, -.15, .44 + p.lly, 0, 0, p.ll, 0)); D(leg, J(q, .15, .44 + p.lry, 0, 0, p.lr, 0));
+    const leg = View.boots || 'gusLeg'; D(leg, J(q, -.15, .44 + p.lly, 0, 0, p.ll, 0)); D(leg, J(q, .15, .44 + p.lry, 0, 0, p.lr, 0));
     D('gusTail', J(body, 0, .04, -.22, p.ty, p.tx)); D('gusScarf', J(body, .05, .45, -.17, Math.sin(t * 7) * .12, .5 + Math.sin(t * 9) * .18 - p.lean));
   }
   return { get, gus, J, REST, torus, cone, names: make };

@@ -3,8 +3,10 @@
 (() => {
   const $ = id => document.getElementById(id), DT = 1 / 60, cv = $('screen');
   const SAVE = 'gumboot-gus-1', screens = [...document.querySelectorAll('.screen')];
-  let save = { open: 1, lives: 5, bank: 0, best: {}, opt: { music: true, sfx: true, chunky: true, tv: false, ruby: false } };
+  let save = { open: 1, lives: 5, bank: 0, best: {}, opt: { music: true, sfx: true, chunky: true, tv: false, ruby: false, opal: false } };
   try { const s = JSON.parse(localStorage.getItem(SAVE)); if (s && s.opt) save = Object.assign(save, s, { opt: Object.assign(save.opt, s.opt) }); } catch (e) { /* No storage: play on without saving. */ }
+  /* Anyone who finished the first five levels before there were more can go straight on. */
+  LEVELS.forEach((L, i) => { if (save.best[L.id]) save.open = Math.max(save.open, Math.min(LEVELS.length, i + 2)); });
   const store = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) { /* as above */ } };
 
   let state = 'title', world = null, level = -1, fade = 1, fadeTo = 0, after = null, acc = 0, last = 0, backTo = 'title', device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys', lines = 300, slow = 0, counted = 0, hintT = 0;
@@ -15,6 +17,9 @@
     move: () => `${key('move')} to run.`, jump: () => `<b>${key('jump')}</b> to jump. Press it again in mid-air for a bubble hop.`, whack: () => `<b>${key('whack')}</b> swings your tail. Smash those pots!`,
     stomp: () => 'Toads can be stomped or whacked.', spikes: () => 'Spiky lid! Never stomp it. Whack it.', fizz: () => 'Shaken-up fizz. Whack it away, or hop on it and run!', valve: () => 'Whack the valve to flush the gloop!',
     stomper: () => 'Wait for the thump, then go.', cart: () => 'Ore carts coming through. Look both ways.', burr: () => 'Burrs rolling downhill! Dodge them or whack them.', spark: () => 'Cross when the sparks stop, or jump right over.',
+    crab: () => 'Claws up? Do not stomp! A whack always works.', spout: () => 'Jump into the spout and ride it up.', bear: () => 'Drop bears! Step under, step back, then whack.', ice: () => 'Ice! Steer early. Stopping takes a while.', snowball: () => 'Snowballs rolling down! Dodge them or whack them.',
+    ride: () => `She runs, you steer. <b>${key('jump')}</b> clears the fences.`, gallop: () => `Gap ahead! <b>${key('jump')}</b>, then again in mid-air.`, level: () => 'Level crossing! Mind the cart.', spit: () => 'They spit where you are heading. Watch for the shadow.', snips: () => 'Get out of his way. Whack him when he is dizzy.',
+    steam: () => 'Wait for the hiss to stop, then go.', barrel: () => 'Barrels rolling down! Dodge them or whack them.', updraft: () => 'Jump into the draught and float up.', belt: () => 'Moving belt! The arrows show which way it pulls.', ball: () => 'That is a lot of rubbish. Run towards the camera!', again: () => 'Not another one!', last: () => 'Whack the cans back. Jump the live wire.',
     run: () => 'It is coming. Run towards the camera!', baron: () => 'Dodge the shadows. Whack his cans back!',
   };
   function say(t, sec = 3) { const h = HINTS[t]; $('hint').innerHTML = h ? h() : t; $('hint').classList.toggle('low', !!world.boss); $('hint').classList.add('on'); hintT = sec; }
@@ -73,12 +78,12 @@
   const gain = () => { save.lives = Math.min(99, save.lives + 1); hud('lives'); };
   const buzz = n => { try { if (window.Native) window.Native.buzz(n); else if (navigator.vibrate && device === 'touch') navigator.vibrate(n * 25); } catch (e) { /* no motor */ } };
   function hud(which) { const put = (id, v) => { const e = $('h-' + id), b = e.querySelector('b'); if (b.textContent !== String(v)) { b.textContent = v; if (which === id) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } } }; put('opals', save.bank); put('pots', `${world.pots}/${world.total}`); put('lives', save.lives); }
-  const bossBar = n => { $('boss').hidden = false; [...$('boss').querySelectorAll('i')].forEach((e, i) => e.classList.toggle('gone', i >= n)); };
+  const bossBar = n => { const b = world.boss, box = $('boss').querySelector('div'); $('boss').hidden = false; $('boss').querySelector('span').textContent = b.name; while (box.children.length > b.max) box.lastChild.remove(); while (box.children.length < b.max) box.append(document.createElement('i')); [...box.children].forEach((e, i) => e.classList.toggle('gone', i >= n)); };
 
   /** Builds a level while its card is up. */
   function enter(i) {
     level = i; const L = LEVELS[i]; $('card').querySelector('h2').textContent = L.name; $('card').querySelector('p').textContent = L.tip; go('load', 'card'); Sound.play(null);
-    setTimeout(() => { const t0 = performance.now(); world = new World(L.make(), hooks); View.load(world); $('boss').hidden = true; if (world.boss) bossBar(4); counted = 0; if (save.lives < 0) save.lives = 5; hud(); setTimeout(() => { if (state !== 'load') return; fade = 1; fadeTo = 0; acc = 0; press.jump = press.whack = false; View.cut(); View.play(); go('play', null); $('hud').hidden = false; Sound.play(world.L.tune); }, Math.max(0, 1100 - (performance.now() - t0))); }, 60);
+    setTimeout(() => { const t0 = performance.now(); world = new World(L.make(), hooks); View.load(world); $('boss').hidden = true; if (world.boss) bossBar(world.boss.hp); counted = 0; if (save.lives < 0) save.lives = 5; hud(); setTimeout(() => { if (state !== 'load') return; fade = 1; fadeTo = 0; acc = 0; press.jump = press.whack = false; View.cut(); View.play(); go('play', null); $('hud').hidden = false; Sound.play(world.L.tune); }, Math.max(0, 1100 - (performance.now() - t0))); }, 60);
   }
   function toTitle(id = 'title') {
     if (level !== -1 || !world) { level = -1; world = new World(LEVELS[0].make(), {}); world.L.hints.length = 0; View.load(world); }
@@ -89,34 +94,44 @@
   function results() {
     if (state !== 'play' && state !== 'pause') return; const L = LEVELS[level], b = save.best[L.id] || (save.best[L.id] = {}), got = { pots: world.pots >= world.total, dry: world.deaths === 0, fast: world.clock <= L.par };
     b.time = Math.min(b.time || 1e9, world.clock); for (const k in got) b[k] = b[k] || got[k]; save.open = Math.max(save.open, Math.min(LEVELS.length, level + 2)); store();
-    $('results').querySelector('h2').textContent = ['Creek cleaned!', 'Mine flushed!', 'Crops saved!', 'Storm weathered!', 'Baron binned!'][level];
+    $('results').querySelector('h2').textContent = L.done;
     $('score').innerHTML = [['Time', stamp(world.clock)], ['Target', stamp(L.par)], ['Pots', `${world.pots}/${world.total}`], ['Opals', world.opals], ['Lives lost', world.deaths]].map(([a, v]) => `<div>${v}<small>${a}</small></div>`).join('');
     $('badges').innerHTML = BADGES.map(([k, n, d]) => `<div class="${got[k] ? 'on' : ''}"><i></i><span>${n}<small>${d}</small></span></div>`).join('');
     go('results');
   }
   const badgeCount = () => Object.values(save.best).reduce((n, b) => n + !!b.pots + !!b.dry + !!b.fast, 0);
-  const thumbs = {};
-  function map() {
-    const box = $('cards'); box.textContent = '';
-    LEVELS.forEach((L, i) => {
-      const b = document.createElement('button'), open = i < save.open, best = save.best[L.id]; b.className = 'spot' + (open && !best ? ' new' : ''); b.disabled = !open;
-      const c = document.createElement('canvas'); c.width = 250; c.height = 200; c.getContext('2d').drawImage(thumbs[L.id] || (thumbs[L.id] = paintBackdrop(LOOKS[L.id].back)), [180, 120, 300, 560, 390][i], 42, 200, 160, 0, 0, 250, 200); b.append(c);
+  const thumbs = {}, PER = 5, RUBY = 15, OPAL = LEVELS.length * 3, tabs = WORLDS.map((W, n) => { const b = document.createElement('button'); b.textContent = W.name; b.onclick = () => { Sound.sfx('ui'); cards(n); }; $('worlds').append(b); return b; });
+  /** Lays out the five levels of one world. */
+  function cards(n) {
+    const box = $('cards'); box.textContent = ''; tabs.forEach((b, i) => { b.setAttribute('aria-pressed', i === n); b.classList.toggle('shut', i * PER >= save.open); });
+    LEVELS.slice(n * PER, n * PER + PER).forEach((L, j) => {
+      const i = n * PER + j, b = document.createElement('button'), open = i < save.open, best = save.best[L.id]; b.className = 'spot' + (open && !best ? ' new' : ''); b.disabled = !open;
+      const c = document.createElement('canvas'); c.width = 250; c.height = 200; c.getContext('2d').drawImage(thumbs[L.id] || (thumbs[L.id] = paintBackdrop(LOOKS[L.look || L.id].back)), L.at, 42, 200, 160, 0, 0, 250, 200); b.append(c);
       const t = document.createElement('span'); t.textContent = open ? L.name : 'Locked'; const s = document.createElement('small'); s.textContent = best ? `Best ${stamp(best.time)}` : open ? 'Not cleared yet' : 'Clear the one before'; t.append(s); b.append(t);
       const e = document.createElement('em'); for (const [k, n] of BADGES) { const d = document.createElement('i'); d.title = n; if (best && best[k]) d.className = 'on'; e.append(d); } b.append(e);
       b.onclick = () => { Sound.sfx('ok'); enter(i); }; box.append(b);
     });
-    const n = badgeCount(); $('tally').textContent = n >= 15 ? 'All 15 badges! Ruby gumboots are in Options.' : `${n} of 15 badges. Win them all for a pair of ruby gumboots.`;
-    toTitle('map'); const f = box.querySelector('.new') || box.querySelector('.spot'); if (device !== 'touch') f.focus({ preventScroll: true });
+    return box.querySelector('.new') || box.querySelector('.spot:not([disabled])') || tabs[n];
   }
-  function options() { for (const b of document.querySelectorAll('[data-opt]')) { const k = b.dataset.opt; b.querySelector('b').textContent = save.opt[k] ? 'On' : 'Off'; if (k === 'ruby') b.hidden = badgeCount() < 15; } Sound.set('music', save.opt.music); Sound.set('sfx', save.opt.sfx); View.boots = save.opt.ruby && badgeCount() >= 15; }
+  /** Opens at the level just played, or the next one if that was won. */
+  function map() {
+    const i = level < 0 ? save.open - 1 : Math.min(LEVELS.length - 1, level + ['results', 'ending'].includes(state)), n = badgeCount(), f = cards(Math.floor(i / PER));
+    $('tally').textContent = n >= OPAL ? `All ${OPAL} badges! Opal gumboots are in Options.` : n >= RUBY ? `${n} of ${OPAL} badges. Ruby gumboots are in Options. Win all ${OPAL} for opal.` : `${n} of ${OPAL} badges. Win ${RUBY} for a pair of ruby gumboots.`;
+    toTitle('map'); if (device !== 'touch') f.focus({ preventScroll: true });
+  }
+  /** What is said once a world is beaten. */
+  function story(n) {
+    const E = WORLDS[n].end, s = $('ending'); s.querySelector('h2').textContent = E.title; s.querySelector('.tale').innerHTML = E.text.map(p => `<p>${p}</p>`).join(''); s.querySelector('.big').textContent = E.go; $('endtally').textContent = n === WORLDS.length - 1 ? `${badgeCount()} of ${OPAL} badges found.` : ''; go('ending');
+  }
+  function options() { for (const b of document.querySelectorAll('[data-opt]')) { const k = b.dataset.opt; b.querySelector('b').textContent = save.opt[k] ? 'On' : 'Off'; if (k === 'ruby') b.hidden = badgeCount() < RUBY; if (k === 'opal') b.hidden = badgeCount() < OPAL; } Sound.set('music', save.opt.music); Sound.set('sfx', save.opt.sfx); View.boots = save.opt.opal && badgeCount() >= OPAL ? 'opalLeg' : save.opt.ruby && badgeCount() >= RUBY ? 'rubyLeg' : false; }
   const ACT = {
     start: () => map(), title: () => toTitle(), map: () => map(), options: () => { backTo = state; options(); go('options'); }, closeoptions: () => go(backTo), resume: () => { state = 'play'; show(null); }, retry: () => enter(level),
-    next: () => { if (level === LEVELS.length - 1) { $('endtally').textContent = `${badgeCount()} of 15 badges found.`; go('ending'); } else enter(level + 1); }, continue: () => enter(level),
+    next: () => (level + 1) % PER ? enter(level + 1) : story(Math.floor(level / PER)), onward: () => level < LEVELS.length - 1 ? enter(level + 1) : map(), continue: () => enter(level),
   };
   /** Escape, Start, or Android's back button. Returns false when there is nowhere further back to go. */
   function back() { Sound.sfx('ui'); if (state === 'play') { if (!world.won && world.player.state !== 'dead') go('pause'); } else if (state === 'pause') ACT.resume(); else if (state === 'options') go(backTo); else if (['map', 'results', 'over', 'ending'].includes(state)) state === 'map' ? toTitle() : map(); else if (state === 'title') return false; return true; }
   window.gameBack = back; window.gamePause = () => { if (state === 'play' && world && !world.won) go('pause'); Sound.pause(); }; window.gameResume = () => Sound.resume();
-  document.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-opt]'); if (!b) return; if (b.dataset.opt) { save.opt[b.dataset.opt] = !save.opt[b.dataset.opt]; store(); options(); Sound.sfx('ok'); } else { Sound.sfx('ok'); ACT[b.dataset.go](); } });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-opt]'); if (!b) return; if (b.dataset.opt) { const k = b.dataset.opt, v = save.opt[k] = !save.opt[k]; if (v && k === 'ruby') save.opt.opal = false; if (v && k === 'opal') save.opt.ruby = false; store(); options(); Sound.sfx('ok'); } else { Sound.sfx('ok'); ACT[b.dataset.go](); } });
   $('h-pause').addEventListener('click', back);
   document.addEventListener('visibilitychange', () => document.hidden ? window.gamePause() : window.gameResume());
 
@@ -144,6 +159,6 @@
     options(); toTitle(); requestAnimationFrame(tick); Sound.prepare();
   }
   /* For the tests and for poking about in the console. */
-  window.gus = { enter, get world() { return world; }, get state() { return state; }, get save() { return save; }, go, results, map, press, held, set fade(v) { fade = fadeTo = v; }, get lines() { return lines; } };
+  window.gus = { enter, get world() { return world; }, get state() { return state; }, get save() { return save; }, go, results, map, story, press, held, set fade(v) { fade = fadeTo = v; }, get lines() { return lines; } };
   boot();
 })();
