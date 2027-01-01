@@ -59,6 +59,8 @@ public class ShellTest {
         assertEquals(404, client.shouldInterceptRequest(web(a), get("https://" + Assets.HOST + "/missing.js")).getStatusCode());
     }
 
+    /** Android 8 was the first to report this. */
+    @Config(sdk = {29, 34})
     @Test public void startsAgainIfThePageIsReclaimed() {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         WebView first = web(a);

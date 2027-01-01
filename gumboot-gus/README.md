@@ -60,7 +60,8 @@ build step that is not here yet.
   leaves enemies and the chase out.
 - `node tests/browser.cjs` checks the menus, controls, saving and screen sizes. It needs Playwright
   with Chromium.
-- `android/app/src/test` holds JUnit tests for the Android side, which need Robolectric.
+- `android/app/src/test` holds JUnit tests for the Android side. `AssetsTest` needs only JUnit;
+  `ShellTest` runs the real screen with Robolectric 4.16.
 
 ## Fonts
 
