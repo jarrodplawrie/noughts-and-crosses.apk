@@ -9,6 +9,7 @@ Play the computer on Easy, Medium or Hard, or play a friend.
 | --- | --- |
 | `android/` | The Android app. Works offline on Android 7 and newer, with no ads and no permissions. Two players share one phone. |
 | `web/` | The same game as a web page, for iPhones and anything else with a browser. Two players share one phone, or use two and send each move as a link. |
+| `wickle/` | A separate game: *Wickle and the Long Night*, a platformer for any browser. See [its README](wickle/README.md). |
 
 ## Android app
 
