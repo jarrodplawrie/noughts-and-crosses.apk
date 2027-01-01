@@ -80,8 +80,35 @@
   function hud(which) { const put = (id, v) => { const e = $('h-' + id), b = e.querySelector('b'); if (b.textContent !== String(v)) { b.textContent = v; if (which === id) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } } }; put('opals', save.bank); put('pots', `${world.pots}/${world.total}`); put('lives', save.lives); }
   const bossBar = n => { const b = world.boss, box = $('boss').querySelector('div'); $('boss').hidden = false; $('boss').querySelector('span').textContent = b.name; while (box.children.length > b.max) box.lastChild.remove(); while (box.children.length < b.max) box.append(document.createElement('i')); [...box.children].forEach((e, i) => e.classList.toggle('gone', i >= n)); };
 
+  /* ---------- The full game ----------
+     Only the copy on Google Play sells anything. There the first world is free, and one payment opens the rest.
+     Everywhere else there is no shop to ask, so every level is open. */
+  const PER = 5;
+  const shop = () => { try { return JSON.parse((window.Native && window.Native.shop && window.Native.shop()) || 'null'); } catch (e) { return null; } };
+  const unpaid = i => { const s = i >= PER && shop(); return !!s && !s.owned; };
+  let wanted = PER;
+  const TROUBLE = {
+    offline: 'Google Play is not answering. Check that you are online and signed in to it.', missing: 'Google Play is not selling this just yet. Please try again later.',
+    none: 'This Google account has not bought it. If you paid with another one, switch to it in Google Play.', failed: 'That did not go through: Google Play has not confirmed a payment.',
+  };
+  /** Offers the full game to someone who picked level i. */
+  function offer(i) { wanted = i; counter(); go('shop'); }
+  /** Fills in the shop from what Google Play last said. */
+  function counter() {
+    const s = shop() || { owned: true }, box = $('shop'), [buy, again, no] = box.querySelectorAll('button'), put = (b, t) => { b.hidden = !t; b.textContent = t; };
+    box.querySelector('h2').textContent = s.owned ? 'It is all yours!' : 'Two more worlds';
+    box.querySelector('.tale').innerHTML = (s.owned ? ['Thank you! Ten more levels and two more boss fights are now in your game.']
+      : [`${WORLDS[0].name} is yours to keep. One payment adds ten more levels, an emu to ride and two more boss fights.`, 'Pay once through Google Play. No ads, no subscription. Levels still open as you clear the one before.']).map(p => `<p>${p}</p>`).join('');
+    $('shopnote').textContent = s.owned ? '' : s.pending ? 'Google Play is waiting for your payment to clear. The new worlds open as soon as it does.' : TROUBLE[s.note] || ''; $('shopnote').hidden = !$('shopnote').textContent;
+    put(buy, s.owned ? (wanted < save.open ? 'Play' : 'Back to the map') : s.pending ? '' : s.price ? `Unlock for ${s.price}` : s.note ? 'Try again' : 'Asking Google Play'); buy.disabled = !s.owned && !s.price && !s.note;
+    buy.dataset.go = s.owned ? (wanted < save.open ? 'wanted' : 'map') : 'buy'; put(again, s.owned ? '' : s.pending ? 'Check again' : s.price ? 'I have already bought it' : ''); no.hidden = !!s.owned;
+  }
+  /** Called by the app whenever the shop has news. */
+  window.gameShop = () => { if (state === 'shop') counter(); else if (state === 'map') cards(tabAt); };
+
   /** Builds a level while its card is up. */
   function enter(i) {
+    if (unpaid(i)) return offer(i);
     level = i; const L = LEVELS[i]; $('card').querySelector('h2').textContent = L.name; $('card').querySelector('p').textContent = L.tip; go('load', 'card'); Sound.play(null);
     setTimeout(() => { const t0 = performance.now(); world = new World(L.make(), hooks); View.load(world); $('boss').hidden = true; if (world.boss) bossBar(world.boss.hp); counted = 0; if (save.lives < 0) save.lives = 5; hud(); setTimeout(() => { if (state !== 'load') return; fade = 1; fadeTo = 0; acc = 0; press.jump = press.whack = false; View.cut(); View.play(); go('play', null); $('hud').hidden = false; Sound.play(world.L.tune); }, Math.max(0, 1100 - (performance.now() - t0))); }, 60);
   }
@@ -100,18 +127,18 @@
     go('results');
   }
   const badgeCount = () => Object.values(save.best).reduce((n, b) => n + !!b.pots + !!b.dry + !!b.fast, 0);
-  const thumbs = {}, PER = 5, RUBY = 15, OPAL = LEVELS.length * 3, tabs = WORLDS.map((W, n) => { const b = document.createElement('button'); b.textContent = W.name; b.onclick = () => { Sound.sfx('ui'); cards(n); }; $('worlds').append(b); return b; });
+  let tabAt = 0; const thumbs = {}, RUBY = 15, OPAL = LEVELS.length * 3, tabs = WORLDS.map((W, n) => { const b = document.createElement('button'); b.textContent = W.name; b.onclick = () => { Sound.sfx('ui'); cards(n); }; $('worlds').append(b); return b; });
   /** Lays out the five levels of one world. */
   function cards(n) {
-    const box = $('cards'); box.textContent = ''; tabs.forEach((b, i) => { b.setAttribute('aria-pressed', i === n); b.classList.toggle('shut', i * PER >= save.open); });
+    const box = $('cards'), forSale = unpaid(n * PER); tabAt = n; box.textContent = ''; tabs.forEach((b, i) => { b.setAttribute('aria-pressed', i === n); b.classList.toggle('shut', i * PER >= save.open); });
     LEVELS.slice(n * PER, n * PER + PER).forEach((L, j) => {
-      const i = n * PER + j, b = document.createElement('button'), open = i < save.open, best = save.best[L.id]; b.className = 'spot' + (open && !best ? ' new' : ''); b.disabled = !open;
+      const i = n * PER + j, b = document.createElement('button'), open = i < save.open || forSale, best = save.best[L.id]; b.className = 'spot' + (forSale ? ' sale' : open && !best ? ' new' : ''); b.disabled = !open;
       const c = document.createElement('canvas'); c.width = 250; c.height = 200; c.getContext('2d').drawImage(thumbs[L.id] || (thumbs[L.id] = paintBackdrop(LOOKS[L.look || L.id].back)), L.at, 42, 200, 160, 0, 0, 250, 200); b.append(c);
-      const t = document.createElement('span'); t.textContent = open ? L.name : 'Locked'; const s = document.createElement('small'); s.textContent = best ? `Best ${stamp(best.time)}` : open ? 'Not cleared yet' : 'Clear the one before'; t.append(s); b.append(t);
+      const t = document.createElement('span'); t.textContent = open ? L.name : 'Locked'; const s = document.createElement('small'); s.textContent = forSale ? 'Full game' : best ? `Best ${stamp(best.time)}` : open ? 'Not cleared yet' : 'Clear the one before'; t.append(s); b.append(t);
       const e = document.createElement('em'); for (const [k, n] of BADGES) { const d = document.createElement('i'); d.title = n; if (best && best[k]) d.className = 'on'; e.append(d); } b.append(e);
       b.onclick = () => { Sound.sfx('ok'); enter(i); }; box.append(b);
     });
-    return box.querySelector('.new') || box.querySelector('.spot:not([disabled])') || tabs[n];
+    return box.querySelector('.new') || box.querySelectorAll('.sale')[Math.min(save.open - 1 - n * PER, PER - 1)] || box.querySelector('.spot:not([disabled])') || tabs[n];
   }
   /** Opens at the level just played, or the next one if that was won. */
   function map() {
@@ -123,13 +150,14 @@
   function story(n) {
     const E = WORLDS[n].end, s = $('ending'); s.querySelector('h2').textContent = E.title; s.querySelector('.tale').innerHTML = E.text.map(p => `<p>${p}</p>`).join(''); s.querySelector('.big').textContent = E.go; $('endtally').textContent = n === WORLDS.length - 1 ? `${badgeCount()} of ${OPAL} badges found.` : ''; go('ending');
   }
-  function options() { for (const b of document.querySelectorAll('[data-opt]')) { const k = b.dataset.opt; b.querySelector('b').textContent = save.opt[k] ? 'On' : 'Off'; if (k === 'ruby') b.hidden = badgeCount() < RUBY; if (k === 'opal') b.hidden = badgeCount() < OPAL; } Sound.set('music', save.opt.music); Sound.set('sfx', save.opt.sfx); View.boots = save.opt.opal && badgeCount() >= OPAL ? 'opalLeg' : save.opt.ruby && badgeCount() >= RUBY ? 'rubyLeg' : false; }
+  function options() { for (const b of document.querySelectorAll('[data-opt]')) { const k = b.dataset.opt; b.querySelector('b').textContent = save.opt[k] ? 'On' : 'Off'; if (k === 'ruby') b.hidden = badgeCount() < RUBY; if (k === 'opal') b.hidden = badgeCount() < OPAL; } $('toprivacy').hidden = !shop(); Sound.set('music', save.opt.music); Sound.set('sfx', save.opt.sfx); View.boots = save.opt.opal && badgeCount() >= OPAL ? 'opalLeg' : save.opt.ruby && badgeCount() >= RUBY ? 'rubyLeg' : false; }
   const ACT = {
     start: () => map(), title: () => toTitle(), map: () => map(), options: () => { backTo = state; options(); go('options'); }, closeoptions: () => go(backTo), resume: () => { state = 'play'; show(null); }, retry: () => enter(level),
     next: () => (level + 1) % PER ? enter(level + 1) : story(Math.floor(level / PER)), onward: () => level < LEVELS.length - 1 ? enter(level + 1) : map(), continue: () => enter(level),
+    buy: () => window.Native.buy(), restore: () => window.Native.restore(), wanted: () => enter(wanted), privacy: () => go('privacy'), closeprivacy: () => go('options'),
   };
   /** Escape, Start, or Android's back button. Returns false when there is nowhere further back to go. */
-  function back() { Sound.sfx('ui'); if (state === 'play') { if (!world.won && world.player.state !== 'dead') go('pause'); } else if (state === 'pause') ACT.resume(); else if (state === 'options') go(backTo); else if (['map', 'results', 'over', 'ending'].includes(state)) state === 'map' ? toTitle() : map(); else if (state === 'title') return false; return true; }
+  function back() { Sound.sfx('ui'); if (state === 'play') { if (!world.won && world.player.state !== 'dead') go('pause'); } else if (state === 'pause') ACT.resume(); else if (state === 'options') go(backTo); else if (state === 'privacy') go('options'); else if (['map', 'results', 'over', 'ending', 'shop'].includes(state)) state === 'map' ? toTitle() : map(); else if (state === 'title') return false; return true; }
   window.gameBack = back; window.gamePause = () => { if (state === 'play' && world && !world.won) go('pause'); Sound.pause(); }; window.gameResume = () => Sound.resume();
   document.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-opt]'); if (!b) return; if (b.dataset.opt) { const k = b.dataset.opt, v = save.opt[k] = !save.opt[k]; if (v && k === 'ruby') save.opt.opal = false; if (v && k === 'opal') save.opt.ruby = false; store(); options(); Sound.sfx('ok'); } else { Sound.sfx('ok'); ACT[b.dataset.go](); } });
   $('h-pause').addEventListener('click', back);
@@ -140,7 +168,7 @@
   addEventListener('resize', resize);
   function tick(now) {
     requestAnimationFrame(tick); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; if (!world || state === 'load') return;
-    readPad(); const live = state !== 'pause' && !(state === 'options' && backTo === 'pause');
+    readPad(); const live = state !== 'pause' && !(['options', 'privacy'].includes(state) && backTo === 'pause');
     if (live) { acc = Math.min(acc + dt, .1); while (acc >= DT) { world.step(DT, state === 'play' ? input() : { x: 0, y: 0 }); press.jump = press.whack = false; acc -= DT; } }
     if (hintT > 0 && live && (hintT -= dt) <= 0) $('hint').classList.remove('on');
     fade += clamp(fadeTo - fade, -dt * 3, dt * 3); if (fade >= 1 && fadeTo === 1 && after) { const f = after; after = null; f(); }

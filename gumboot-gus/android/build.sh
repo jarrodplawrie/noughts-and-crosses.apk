@@ -1,18 +1,20 @@
 #!/bin/bash
 # Builds a signed app without Android Studio or the Android SDK.
 #
-#   ./build.sh            writes gumboot-gus.apk next to this script, to install on a phone
-#   ./build.sh bundle     also writes gumboot-gus.aab, to upload to Google Play
+#   ./build.sh            writes gumboot-gus.apk next to this script, to install on your own phone. It has
+#                         every level open and sells nothing, so don't pass it around.
+#   ./build.sh bundle     also writes gumboot-gus.aab, to upload to Google Play, which sells the full game,
+#                         and gumboot-gus-shop.apk, the same thing to install yourself, to try the shop
 #
 # Needs a JDK (17 or newer), curl, zip and four Ubuntu packages:
 #   sudo apt-get install aapt apksigner zipalign zip
-# The compiler (Google R8), the Android 14 framework jar and, for a bundle, Google's bundletool are
-# downloaded once to .tools.
+# The compiler (Google R8), the Android 14 framework jar, Google's payment library (libs.txt) and, for a
+# bundle, Google's bundletool are downloaded once to .tools.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_CODE=2          # must go up by at least 1 for every update, and for every file uploaded to Play
-VERSION_NAME=1.1
+VERSION_CODE=3          # must go up by at least 1 for every update, and for every file uploaded to Play
+VERSION_NAME=1.2
 MIN_SDK=24              # Android 7
 TARGET_SDK=36           # Android 16
 
@@ -21,6 +23,7 @@ SRC=app/src/main
 GAME=../game            # the game itself: the same files the web version uses
 OUT=build
 APK=gumboot-gus.apk
+SHOP_APK=gumboot-gus-shop.apk
 AAB=gumboot-gus.aab
 
 case "${1:-}" in
@@ -32,7 +35,7 @@ esac
 fetch() { # file, sha256, url
     if [ ! -f "$TOOLS/$1" ]; then
         mkdir -p "$(dirname "$TOOLS/$1")"
-        curl -fL --retry 3 -o "$TOOLS/$1.part" "$3"
+        curl -fsSL --retry 3 -o "$TOOLS/$1.part" "$3"
         mv "$TOOLS/$1.part" "$TOOLS/$1"
     fi
     echo "$2  $TOOLS/$1" | sha256sum -c --quiet
@@ -63,25 +66,58 @@ if [ -n "$BUNDLE" ]; then
         $CENTRAL/org/bitbucket/b_c/jose4j/0.9.5/jose4j-0.9.5.jar
 fi
 
-rm -rf "$OUT" && mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
+# Google's payment library and everything it needs.
+while read -r sum from path; do
+    [[ $sum == \#* ]] && continue
+    case $from in
+        google) fetch "libs/$(basename "$path")" "$sum" "https://dl.google.com/dl/android/maven2/$path" ;;
+        central) fetch "libs/$(basename "$path")" "$sum" "https://maven-central.storage-download.googleapis.com/maven2/$path" ;;
+    esac
+done < libs.txt
+
+rm -rf "$OUT" && mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/libs" "$OUT/res"
+
+# Unpack the libraries: compiled code, resources, and the rules that say what the shrinker must keep.
+PACKAGES= CLASSPATH= RULES="--pg-conf app/proguard.txt --pg-conf $OUT/manifest-rules.txt"
+for lib in $(sed -n 's/^[^#].*\///p' libs.txt); do
+    dir="$OUT/libs/${lib%.*}"
+    mkdir "$dir"
+    if [[ $lib == *.aar ]]; then
+        unzip -q "$TOOLS/libs/$lib" -d "$dir"
+        if [ -d "$dir/res" ]; then
+            aapt2 compile --dir "$dir/res" -o "$OUT/res/${lib%.*}.zip"
+            PACKAGES+=:$(grep -oE 'package="[^"]+"' "$dir/AndroidManifest.xml" | cut -d'"' -f2)
+        fi
+    else
+        cp "$TOOLS/libs/$lib" "$dir/classes.jar"
+        unzip -q "$dir/classes.jar" 'META-INF/*' -d "$dir" 2> "$OUT/no-rules.txt" || true
+    fi
+    [ -f "$dir/classes.jar" ] && CLASSPATH+=:$dir/classes.jar
+    for rules in "$dir/proguard.txt" "$dir"/META-INF/com.android.tools/r8/*.pro "$dir"/META-INF/proguard/androidx*.pro; do
+        [ -f "$rules" ] && RULES+=" --pg-conf $rules"
+    done
+done
 
 aapt2 compile --dir $SRC/res -o "$OUT/res.zip"
-aapt2 link -I "$TOOLS/android-34.jar" --manifest $SRC/AndroidManifest.xml -A "$GAME" \
-    --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
-    --version-code $VERSION_CODE --version-name $VERSION_NAME \
-    --java "$OUT/gen" -o "$OUT/unsigned.apk" "$OUT/res.zip"
+aapt2 compile --dir app/src/open/res -o "$OUT/open.zip"
+link() { # output file, then any other options: puts the resources, game files and manifest together
+    # The libraries' messages come in 80 languages and the game in one.
+    aapt2 link -I "$TOOLS/android-34.jar" --manifest $SRC/AndroidManifest.xml -A "$GAME" -c en \
+        --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
+        --version-code $VERSION_CODE --version-name $VERSION_NAME --auto-add-overlay \
+        $(printf -- ' -R %s' "$OUT"/res/*.zip) -R "$OUT/res.zip" -o "$@"
+}
+link "$OUT/unsigned.apk" --java "$OUT/gen" --extra-packages "${PACKAGES#:}" --proguard "$OUT/manifest-rules.txt"
 
 find $SRC/java "$OUT/gen" -name '*.java' > "$OUT/sources"
 # The framework jar has no java.* classes, so those come from the JDK, held to Java 8.
 javac -nowarn -Xlint:-options --release 8 -encoding UTF-8 \
-    -cp "$TOOLS/android-34.jar" -d "$OUT/classes" @"$OUT/sources"
+    -cp "$TOOLS/android-34.jar$CLASSPATH" -d "$OUT/classes" @"$OUT/sources"
 JDK=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")
-java -cp "$TOOLS/r8.jar" com.android.tools.r8.D8 --release --min-api $MIN_SDK \
-    --lib "$JDK" --lib "$TOOLS/android-34.jar" --output "$OUT/dex" \
-    $(find "$OUT/classes" -name '*.class')
-
-(cd "$OUT/dex" && zip -q -X ../unsigned.apk classes.dex)
-zipalign -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+(cd "$OUT/classes" && zip -q -r ../classes.jar .)
+java -cp "$TOOLS/r8.jar" com.android.tools.r8.R8 --release --min-api $MIN_SDK $RULES \
+    --lib "$JDK" --lib "$TOOLS/android-34.jar" --output "$OUT/dex" "$OUT/classes.jar" ${CLASSPATH//:/ } \
+    > "$OUT/r8.txt" 2>&1 || { cat "$OUT/r8.txt" >&2; exit 1; }
 
 # Updates only install over the top if they are signed with the same key, which is never in the repository.
 SIGNING=${SIGNING:-signing}
@@ -93,20 +129,24 @@ if [ ! -f "$SIGNING/release.p12" ]; then
         -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=Gumboot Gus" \
         -storepass:file "$SIGNING/password.txt"
 fi
-apksigner sign --ks "$SIGNING/release.p12" --ks-key-alias release \
-    --ks-pass "file:$SIGNING/password.txt" --min-sdk-version $MIN_SDK --out "$APK" "$OUT/aligned.apk"
-rm -f "$APK.idsig"
-apksigner verify --min-sdk-version $MIN_SDK "$APK"
-echo "Built $APK ($(stat -c %s "$APK") bytes)"
+finish() { # an unsigned APK, the signed one to write
+    (cd "$OUT/dex" && zip -q -X "../$(basename "$1")" classes.dex)
+    zipalign -f -p 4 "$1" "$OUT/aligned.apk"
+    apksigner sign --ks "$SIGNING/release.p12" --ks-key-alias release \
+        --ks-pass "file:$SIGNING/password.txt" --min-sdk-version $MIN_SDK --out "$2" "$OUT/aligned.apk"
+    rm -f "$2.idsig"
+    apksigner verify --min-sdk-version $MIN_SDK "$2"
+    echo "Built $2 ($(stat -c %s "$2") bytes)"
+}
+link "$OUT/open.apk" -R "$OUT/open.zip"
+finish "$OUT/open.apk" "$APK"
 
 [ -n "$BUNDLE" ] || exit 0
+finish "$OUT/unsigned.apk" "$SHOP_APK"
 
 # A bundle holds the same compiled code and the same game files, laid out the way Google Play wants them.
 bundletool() { java -cp "$TOOLS/bundletool/*" com.android.tools.build.bundletool.BundleToolMain "$@"; }
-aapt2 link --proto-format -I "$TOOLS/android-34.jar" --manifest $SRC/AndroidManifest.xml -A "$GAME" \
-    --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
-    --version-code $VERSION_CODE --version-name $VERSION_NAME \
-    -o "$OUT/proto.zip" "$OUT/res.zip"
+link "$OUT/proto.zip" --proto-format
 mkdir -p "$OUT/base/manifest" "$OUT/base/dex"
 unzip -q "$OUT/proto.zip" -d "$OUT/base"
 mv "$OUT/base/AndroidManifest.xml" "$OUT/base/manifest/"

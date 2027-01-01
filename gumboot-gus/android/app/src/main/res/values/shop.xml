@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether this copy sells the full game. build.sh turns it off for the APK you install yourself. -->
+    <bool name="sells">true</bool>
+</resources>

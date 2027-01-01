@@ -56,9 +56,27 @@
     <button data-opt="tv">Old TV lines<b></b></button>
     <button data-opt="ruby" hidden>Ruby gumboots<b></b></button>
     <button data-opt="opal" hidden>Opal gumboots<b></b></button>
+    <button data-go="privacy" id="toprivacy" hidden>Privacy</button>
     <p class="keys">Keyboard: arrows or WASD to run, Space to jump, X to whack, Esc to pause. Gamepads work too.</p>
     <button data-go="closeoptions" class="big">Done</button>
   </div>
+</section>
+
+<section id="shop" class="screen dim" hidden>
+  <h2></h2>
+  <div class="tale"></div>
+  <p id="shopnote" role="status"></p>
+  <div class="menu pair"><button data-go="buy" class="big"></button><button data-go="restore"></button><button data-go="map">Not now</button></div>
+</section>
+
+<section id="privacy" class="screen dim" hidden>
+  <h2>Privacy</h2>
+  <div class="tale">
+    <p>Gumboot Gus collects nothing about you: no accounts, no ads, no tracking. Your progress stays on this phone, and in its own backup if you have that turned on.</p>
+    <p>If you buy the full game, Google Play takes the payment and tells the game only whether you own it. Google’s payment software, built into the game, may send Google technical details about how it is working.</p>
+    <p>Questions? Write to the developer’s address on the game’s Google Play page.</p>
+  </div>
+  <div class="menu"><button data-go="closeprivacy" class="big">Done</button></div>
 </section>
 
 <section id="results" class="screen dim" hidden>

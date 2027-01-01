@@ -1,9 +1,12 @@
 // Drives the real game in Chromium: menus, keys, touch, losing, winning, saving and screen sizes.
-//   node browser.cjs [part]      parts: flow worlds levels touch sizes; all of them if none is named
+//   node browser.cjs [part]      parts: flow worlds shop levels touch sizes; all of them if none is named
 const L = require('./lib.cjs'), only = process.argv[2]; let bad = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok' : 'FAIL'} ${what}`); if (!ok) bad++; };
 const until = (page, f, a, ms = 15000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
 const SMALL = [[640, 360], [667, 375], [740, 360], [844, 390], [932, 430], [360, 740], [390, 844]];
+/** Stands in for the Android app. What Google Play last said is in window.play, and presses are counted in window.asked. */
+const APP = play => { window.play = play; window.asked = []; window.Native = { buzz() {}, shop: () => JSON.stringify(window.play), buy: () => { window.asked.push('buy'); }, restore: () => { window.asked.push('restore'); } }; };
+const LOCKED = { owned: false, pending: false, price: '', note: '' };
 const parts = {
   async flow() {
     const g = await L.open(), p = g.page;
@@ -43,6 +46,31 @@ const parts = {
     await p.evaluate(() => { for (const L of LEVELS) gus.save.best[L.id] = { time: 9, pots: true, dry: true, fast: true }; gus.map(); }); check(/All 45 badges/.test(await p.textContent('#tally')), 'all 45 badges are counted'); await p.click('#map [data-go=title]'); await p.click('#title [data-go=options]'); await p.click('[data-opt=ruby]'); await p.click('[data-opt=opal]');
     check(await p.evaluate(() => View.boots === 'opalLeg' && gus.save.opt.opal && !gus.save.opt.ruby), 'opal gumboots replace the ruby ones'); check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
   },
+  /** The copy on Google Play: the first world is free, and one payment opens the other two. */
+  async shop() {
+    const g = await L.open(), p = g.page, big = () => p.textContent('#shop .big'), shown = s => p.isVisible(s), news = o => p.evaluate(o => { Object.assign(window.play, o); window.gameShop(); }, o);
+    await p.click('[data-go=options]'); check(!(await shown('#toprivacy')), 'nothing is sold outside Google Play'); await p.evaluate(() => { gus.save.open = 15; gus.enter(14); }); check(await until(p, () => gus.state === 'play' && gus.world.L.tune === 'last'), 'and there every level opens');
+    await p.addInitScript(APP, LOCKED); await p.evaluate(() => localStorage.clear()); await p.reload(); await until(p, () => window.gus && gus.world);
+    await p.click('[data-go=start]'); check(await p.locator('.spot:not([disabled])').count() === 1 && !(await p.locator('.sale').count()), 'the first world is not for sale');
+    await p.click('#worlds button:nth-child(3)'); check(await p.locator('.sale:not([disabled])').count() === 5 && /The Last Stand/.test(await p.textContent('#cards')) && await p.evaluate(() => !gus.world.boss), 'the third world is shown as part of the full game');
+    await p.click('.sale >> nth=4'); check(await shown('#shop') && await p.isDisabled('#shop .big'), 'picking one opens the shop, which waits for a price'); check(await p.evaluate(() => gus.state) === 'shop', 'and not the level');
+    await news({ note: 'offline' }); check(await big() === 'Try again' && /not answering/.test(await p.textContent('#shopnote')), 'offline says so'); await p.click('#shop .big'); check(await p.evaluate(() => asked.join()) === 'buy', 'and can be tried again');
+    await news({ note: '', price: 'A$4.99' }); check(await big() === 'Unlock for A$4.99' && !(await shown('#shopnote')), 'the price is the one Google Play gives'); await p.click('#shop .big'); check(await p.evaluate(() => asked.join()) === 'buy,buy', 'the button buys');
+    await news({ note: 'failed' }); check(/did not go through/.test(await p.textContent('#shopnote')) && await big() === 'Unlock for A$4.99', 'a failed payment says so and can be tried again');
+    await p.click('[data-go=restore]:not(.big)'); await news({ note: 'none' }); check(await p.evaluate(() => asked.join()) === 'buy,buy,restore' && /has not bought it/.test(await p.textContent('#shopnote')), 'an old purchase can be looked for');
+    await news({ pending: true, note: '' }); check(!(await shown('#shop .big')) && /waiting for your payment/.test(await p.textContent('#shopnote')), 'a slow payment waits');
+    await p.keyboard.press('Escape'); check(await shown('#map') && await p.evaluate(() => { gus.enter(5); return gus.state; }) === 'shop', 'and opens nothing until it clears');
+    await news({ owned: true, pending: false }); check(/all yours/.test(await p.textContent('#shop h2')) && await big() === 'Back to the map' && await p.locator('#shop button:visible').count() === 1, 'once paid it says thank you'); await p.click('#shop .big');
+    await p.click('#worlds button:nth-child(2)'); check(!(await p.locator('.sale').count()) && await p.locator('.spot[disabled]').count() === 5, 'paying skips no levels');
+    /* Beating the first boss without having paid. */
+    await news({ owned: false, price: '$3.99' }); await p.evaluate(() => { gus.enter(4); }); await until(p, () => gus.state === 'play'); await p.evaluate(() => { gus.results(); }); check(await p.evaluate(() => gus.save.open) === 6, 'beating the Baron still counts'); await p.click('[data-go=next]'); await p.click('[data-go=onward]'); check(await shown('#shop') && await big() === 'Unlock for $3.99', 'the story leads to the shop');
+    await p.click('#shop [data-go=map]:not(.big)'); check(await shown('#map') && (await p.textContent('.spot')).startsWith('Reedy Creek'), 'not now goes back to the first world'); await p.click('.spot'); check(await until(p, () => gus.state === 'play'), 'which can be played for ever');
+    await p.evaluate(() => gus.enter(5)); await news({ owned: true }); check(await big() === 'Play', 'buying there'); await p.click('#shop .big'); check(await until(p, () => gus.state === 'play' && gus.world.L.tune === 'beach'), 'goes straight into the next world');
+    await p.keyboard.press('Escape'); await p.click('#pause [data-go=options]'); const at = await p.evaluate(() => gus.world.time); await p.click('#toprivacy'); await p.waitForTimeout(300); check(/collects nothing/.test(await p.textContent('#privacy')) && at === await p.evaluate(() => gus.world.time), 'the privacy page opens with the game still paused');
+    await p.keyboard.press('Escape'); check(await shown('#options'), 'back goes to options'); await p.click('[data-go=closeoptions]'); check(await shown('#pause'), 'and from there to where it was opened');
+    /* Money given back: the next level asked for is locked again. */
+    await news({ owned: false }); check(await p.evaluate(() => { gus.enter(5); return gus.state; }) === 'shop' && await p.evaluate(() => gus.save.open) === 6, 'a refund locks the worlds and keeps the progress'); check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
+  },
   /** Every level loads, draws along its whole length and has words for its hints. */
   async levels() {
     const g = await L.open({ viewport: { width: 480, height: 270 } }), p = g.page, n = await p.evaluate(() => LEVELS.length); check(n === 15, n + ' levels');
@@ -63,11 +91,11 @@ const parts = {
     await p.tap('#h-pause'); check(await p.isVisible('#pause') && !(await p.isVisible('#touch')), 'pause button works'); check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
   },
   async sizes() {
-    const g = await L.open(), p = g.page;
+    const g = await L.open(), p = g.page; await p.evaluate(APP, LOCKED);
     for (const [w, h] of [[640, 320], [740, 360], [932, 430], [1280, 800], [1024, 768], [360, 640], [412, 915], [800, 1280]]) {
       await p.setViewportSize({ width: w, height: h });
-      for (const id of ['title', 'map', 'pause', 'options', 'results', 'over', 'ending0', 'ending1', 'ending2']) {
-        const why = await p.evaluate(id => { if (id === 'map') gus.map(); else if (id.startsWith('ending')) { gus.story(+id[6]); id = 'ending'; } else gus.go(id); const s = document.getElementById(id), out = []; for (const e of s.querySelectorAll('button,h1,h2,p')) { if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.left < -2 || r.right > innerWidth + 2) out.push(`${e.textContent.trim().slice(0, 14)} sticks out sideways`); } const bs = [...s.querySelectorAll('button')].filter(b => b.offsetParent); for (const b of bs) if (b.getBoundingClientRect().height < 40) out.push(b.textContent + ' is too small'); if (s.scrollHeight > s.clientHeight + 2 && !['map', 'options'].includes(id)) out.push('needs scrolling'); return out; }, id);
+      for (const id of ['title', 'map', 'pause', 'options', 'results', 'over', 'ending0', 'ending1', 'ending2', 'privacy', 'shop', 'shop offline', 'shop none', 'shop pending', 'shop owned']) {
+        const why = await p.evaluate(id => { if (id === 'map') gus.map(); else if (id.startsWith('ending')) { gus.story(+id[6]); id = 'ending'; } else if (id.startsWith('shop')) { const k = id.split(' ')[1]; Object.assign(window.play, { owned: k === 'owned', pending: k === 'pending', note: k === 'offline' || k === 'none' ? k : '', price: k === 'offline' ? '' : 'Rp 79.000,00' }); window.play.owned ? window.gameShop() : gus.enter(5); id = 'shop'; } else gus.go(id); const s = document.getElementById(id), out = []; for (const e of s.querySelectorAll('button,h1,h2,p')) { if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.left < -2 || r.right > innerWidth + 2) out.push(`${e.textContent.trim().slice(0, 14)} sticks out sideways`); } const bs = [...s.querySelectorAll('button')].filter(b => b.offsetParent); for (const b of bs) if (b.getBoundingClientRect().height < 40) out.push(b.textContent + ' is too small'); if (s.scrollHeight > s.clientHeight + 2 && !['map', 'options'].includes(id)) out.push('needs scrolling'); return out; }, id);
         if (why.length) check(false, `${w}x${h} ${id}: ${why}`);
       }
     }

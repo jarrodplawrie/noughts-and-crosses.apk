@@ -25,11 +25,15 @@ import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-/** Shows the game full screen. The game itself is the page in assets, which is never given network access. */
+/**
+ * Shows the game full screen. The game itself is the page in assets, which is never given network access:
+ * only Google's payment library, in Shop, uses the internet.
+ */
 public final class MainActivity extends Activity {
 
     private FrameLayout frame;
     private WebView web;
+    private Shop shop;                          // null in a copy that sells nothing, which has every level open
 
     @Override
     protected void onCreate(Bundle state) {
@@ -43,6 +47,7 @@ public final class MainActivity extends Activity {
         frame = new FrameLayout(this);
         frame.setBackgroundColor(getColor(R.color.ink));
         setContentView(frame);
+        if (getResources().getBoolean(R.bool.sells)) shop = new Shop(this, this::showShop);
         openGame();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -71,7 +76,7 @@ public final class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setBlockNetworkLoads(false);          // requests are answered from assets below, and the app has no internet permission
+        s.setBlockNetworkLoads(false);          // every request is answered from assets, or refused, below
         s.setTextZoom(100);
         s.setSupportZoom(false);
         web.addJavascriptInterface(new Bridge(), "Native");
@@ -131,6 +136,31 @@ public final class MainActivity extends Activity {
                 if (web != null) web.performHapticFeedback(strength > 1 ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.KEYBOARD_TAP);
             });
         }
+
+        /** What is owned and what it costs, as Shop.summary puts it, or null if this copy sells nothing. */
+        @JavascriptInterface
+        public String shop() {
+            return shop == null ? null : shop.summary();
+        }
+
+        @JavascriptInterface
+        public void buy() {
+            runOnUiThread(() -> {
+                if (shop != null && !isFinishing()) shop.buy();
+            });
+        }
+
+        @JavascriptInterface
+        public void restore() {
+            runOnUiThread(() -> {
+                if (shop != null) shop.restore();
+            });
+        }
+    }
+
+    /** Tells the page to ask the shop again. */
+    private void showShop() {
+        if (web != null) web.evaluateJavascript("window.gameShop && gameShop()", null);
     }
 
     /** Back pauses or steps back through the menus; on the title screen it leaves the game. */
@@ -165,10 +195,12 @@ public final class MainActivity extends Activity {
             web.onResume();
             web.evaluateJavascript("window.gameResume && gameResume()", null);
         }
+        if (shop != null) shop.refresh();
     }
 
     @Override
     protected void onDestroy() {
+        if (shop != null) shop.close();
         if (web != null) {
             frame.removeView(web);
             web.destroy();

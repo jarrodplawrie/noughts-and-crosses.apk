@@ -59,6 +59,16 @@ public class ShellTest {
         assertEquals(404, client.shouldInterceptRequest(web(a), get("https://" + Assets.HOST + "/missing.js")).getStatusCode());
     }
 
+    /** No Google Play here, so this also shows that the game copes without it. */
+    @Test public void hasAShopOnlyInTheCopyThatSells() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        java.lang.reflect.Field shop = MainActivity.class.getDeclaredField("shop");
+        shop.setAccessible(true);
+        assertEquals(a.getResources().getBoolean(R.bool.sells), shop.get(a) != null);
+        if (shop.get(a) != null) assertFalse(new org.json.JSONObject(((Shop) shop.get(a)).summary()).getBoolean("owned"));
+    }
+
     /** Android 8 was the first to report this. */
     @Config(sdk = {29, 34})
     @Test public void startsAgainIfThePageIsReclaimed() {

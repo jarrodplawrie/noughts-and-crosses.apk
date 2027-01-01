@@ -75,7 +75,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #worlds { display: flex; gap: 8px; } #worlds button { min-height: 44px; padding: 6px 14px 8px; border-radius: 14px; background: rgba(28, 15, 46, .6); color: #d6c4ee; font-size: 17px; line-height: 1.05; box-shadow: inset 0 0 0 3px #6c3ea6; }
 #worlds [aria-pressed=true] { background: var(--cream); color: var(--plum); box-shadow: 0 4px 0 var(--ink); } #worlds .shut:not([aria-pressed=true]) { opacity: .6; }
 #tally { max-width: 100%; text-wrap: balance; }
-#ending .tale { display: grid; gap: 12px; } .tale p { text-wrap: balance; }
+.tale { display: grid; gap: 12px; } .tale p { text-wrap: balance; }
+#privacy .tale { max-width: 46em; } #privacy .tale p { max-width: none; }
+#shopnote { color: var(--gold); } .menu.pair { flex-flow: row wrap; width: min(470px, 90vw); } .pair > * { flex: 1 1 auto; } .pair .big { flex-basis: 100%; } .menu button[disabled] { opacity: .6; cursor: default; }
+.spot.sale small { color: var(--gold); }
 
 /* On a phone held sideways, keep the Baron's bar clear of the counters and the low hint clear of the thumbs. */
 @media (orientation: landscape) and (max-width: 960px) { #boss { left: calc(50vw + 52px + (var(--l) - var(--r)) / 2); } }
@@ -90,6 +93,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 @media (orientation: landscape) and (max-height: 430px) {
   .screen { gap: 9px; } .menu { gap: 9px; } .menu button { font-size: 18px; min-height: 44px; padding: 6px 16px 8px; } .menu .big { font-size: 22px; } .spot span { font-size: 15px; } .spot small { font-size: 13px; } .spot em i { width: 18px; height: 18px; } .screen h2 { font-size: 32px; }
+  .tale { gap: 7px; font-size: 17px; line-height: 1.25; } #privacy .tale { font-size: 16px; } #shopnote { font-size: 17px; line-height: 1.2; }
   #map h2 { display: none; } #worlds { flex: 1; } #worlds button { flex: 1; padding: 4px 6px 6px; font-size: 16px; }
   #pause .menu { display: grid; grid-template-columns: 1fr 1fr; width: min(480px, 88vw); } .menu.list { display: grid; grid-template-columns: 1fr 1fr; width: min(620px, 90vw); } .menu.list p, .menu.list .big { grid-column: 1 / -1; }
 }
