@@ -102,7 +102,7 @@ aapt2 compile --dir $SRC/res -o "$OUT/res.zip"
 aapt2 compile --dir app/src/open/res -o "$OUT/open.zip"
 link() { # output file, then any other options: puts the resources, game files and manifest together
     # The libraries' messages come in 80 languages and the game in one.
-    aapt2 link -I "$TOOLS/android-34.jar" --manifest $SRC/AndroidManifest.xml -A "$GAME" -c en \
+    aapt2 link -I "$TOOLS/android-34.jar" --manifest $SRC/AndroidManifest.xml -A "$GAME" -A $SRC/assets -c en \
         --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
         --version-code $VERSION_CODE --version-name $VERSION_NAME --auto-add-overlay \
         $(printf -- ' -R %s' "$OUT"/res/*.zip) -R "$OUT/res.zip" -o "$@"
