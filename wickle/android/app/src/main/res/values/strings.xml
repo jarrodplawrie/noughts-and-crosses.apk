@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wickle</string>
+    <string name="old_webview">This phone\'s web view is too old to run the game. Update “Android System WebView” (or Chrome) in the Play Store, then open Wickle again.</string>
+</resources>

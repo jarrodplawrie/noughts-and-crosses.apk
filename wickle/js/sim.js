@@ -20,7 +20,7 @@
       if (e.t === 'kettle') { e.hp = 2; e.cd = 1; }
       if (e.t === 'hush') { e.hp = 26; e.st = 'wait'; e.tm = 0; e.vx = e.vy = 0; }
     }
-    return { t: 0, ents, got: L.glims.map(() => 0), glim: 0, lit: 0, shots: [], em: [], ev: [], cp: [...L.spawn], ch: null, chd: 0, win: 0, deaths: 0,
+    return { t: 0, ents, got: L.glims.map(() => 0), glim: 0, lit: 0, shots: [], em: [], ev: [], cp: [...L.spawn], ch: null, chd: 0, win: 0, over: 0, tries: L.tries || 0, deaths: 0,
       pw: { glide: 0, thread: 0, dash: 0, ...powers },
       p: { x: L.spawn[0], y: L.spawn[1], vx: 0, vy: 0, f: 1, hp: 4, g: 1, on: -1, co: 0, buf: 0, gl: 0, cut: 0, chg: 0, inv: 0, hk: -1, len: 0, ds: 0, dcd: 0, dok: 1, pj: 0, pa: 0, pd: 0, dead: 0, stun: 0 } };
   }
@@ -32,7 +32,7 @@
     S.ev.push(['hurt', p.x, p.y - 25]);
     if (p.hp <= 0) die(S);
   }
-  function die(S) { const p = S.p; if (p.dead || S.win) return; p.dead = 1; p.hk = -1; p.tm = 1.1; S.deaths++; S.ev.push(['die', p.x, p.y - 25]); }
+  function die(S) { const p = S.p; if (p.dead || S.win) return; p.dead = 1; p.hk = -1; p.tm = 1.1; S.deaths++; if (S.tries) { S.tries--; if (!S.tries) S.over = 1; } S.ev.push(['die', p.x, p.y - 25]); }
   function respawn(S) {
     const p = S.p;
     Object.assign(p, { x: S.cp[0], y: S.cp[1], vx: 0, vy: 0, dead: 0, inv: 1, g: 1, on: -1, gl: 0, chg: 0, ds: 0, f: 1, hp: p.hp > 0 ? p.hp : 4 });
@@ -52,6 +52,9 @@
     return k < .5 ? 0 : k < .56 ? ((k - .5) / .06) ** 2 : k < .7 ? 1 : 1 - (k - .7) / .3;
   }
 
+  const jetOn = (S, e) => ((S.t + e.ph) % e.per) / e.per < .42;      // flame jets: on, then off
+  const blinkOff = (S, e) => ((S.t + e.ph) % e.blink) / e.blink > .62; // platforms that come and go
+
   function moveEnts(L, S) {
     const dt = STEP, p = S.p;
     for (let i = 0; i < S.ents.length; i++) {
@@ -64,6 +67,7 @@
           const ox = e.x, oy = e.y, w = 2 * Math.PI / (e.per || 1);
           if (e.r) { e.x = e.x0 + Math.cos(S.t * w + e.ph) * e.r; e.y = e.y0 + Math.sin(S.t * w + e.ph) * e.r; }
           else if (e.mx || e.my) { const s = Math.sin(S.t * w + e.ph); e.x = e.x0 + s * (e.mx || 0); e.y = e.y0 + s * (e.my || 0); }
+          if (e.blink) e.off = blinkOff(S, e) ? 1 : 0;
           if (e.fall) {
             if (p.on === i && !e.ft) { e.ft = .001; S.ev.push(['creak', e.x, e.y]); }
             if (e.ft) { e.ft += dt; if (e.ft > .55) e.y += (e.ft - .55) * 900 * dt; if (e.ft > 3) { e.ft = 0; e.y = e.y0; } }
@@ -105,6 +109,7 @@
           const bottom = e.y - e.h + k * e.h;
           if (Math.abs(dx) < e.w / 2 + 6 && p.y - HH < bottom - 4 && p.y > e.y - e.h) hurt(L, S, dx < 0 ? -1 : 1);
           break; }
+        case 'jet': { const o = jetOn(S, e); if (o && !e.was) S.ev.push(['jet', e.x, e.y]); e.was = o; } if (Math.abs(dx) < e.w / 2 + 4 && p.y > e.y - e.h && p.y - HH < e.y && e.was) hurt(L, S, dx < 0 ? -1 : 1); break;
         case 'stal':
           if (!e.st && Math.abs(dx) < 70 && dy > 0) { e.st = .001; S.ev.push(['creak', e.x, e.y]); }
           if (e.st) { e.st += dt; if (e.st > .35) { e.vy = (e.vy || 0) + 1500 * dt; e.y += e.vy * dt; }
@@ -205,7 +210,7 @@
 
   function step(L, S, k) {
     const dt = STEP, p = S.p; S.t += dt;
-    if (p.dead) { p.tm -= dt; moveEnts(L, S); if (p.tm <= 0) respawn(S); return; }
+    if (p.dead) { p.tm -= dt; moveEnts(L, S); if (p.tm <= 0) { if (!S.over) respawn(S); else if (S.over === 1) { S.over = 2; S.ev.push(['over', p.x, p.y]); } } return; }
     moveEnts(L, S); embers(L, S);
     if (p.dead) return;
     const jp = k.j && !p.pj, ap = k.a && !p.pa, ar = !k.a && p.pa, dp = k.d && !p.pd; p.pj = k.j; p.pa = k.a; p.pd = k.d;
@@ -247,7 +252,7 @@
 
     if (p.ds > 0) { p.ds -= dt; p.vx = p.f * 780; p.vy = 0; if (p.ds <= 0) p.vx = p.f * 330; }
     else {
-      const tgt = dir * RUN, ac = (p.g ? 2600 : p.stun > 0 ? 300 : 1900) * dt;
+      const tgt = dir * RUN, ac = (p.g ? L.ice ? 1050 : 2600 : p.stun > 0 ? 300 : 1900) * dt;
       p.vx += clamp(tgt - p.vx, -ac, ac);
       p.vy += G * dt;
     }
@@ -280,7 +285,7 @@
       if (p.y >= g && oy <= g + 24 || wasG && p.on < 0 && g - p.y < 14 && g > p.y - 1) land = g;
       S.ents.forEach((e, i) => {
         let top = null, hw = 0;
-        if (e.t === 'plat') { top = e.y; hw = e.w / 2; } else if (e.t === 'bramble' && !e.d) { top = e.y - e.h; hw = e.w / 2; }
+        if (e.t === 'plat' && !e.off) { top = e.y; hw = e.w / 2; } else if (e.t === 'bramble' && !e.d) { top = e.y - e.h; hw = e.w / 2; }
         if (top === null || Math.abs(p.x - e.x) > hw + 9 || land !== null && land <= top) return;
         if (oy <= top + 6 && p.y >= top - .5 || p.on === i && Math.abs(p.y - top) < 12) { land = top; on = i; }
       });
@@ -304,5 +309,5 @@
     }
   }
 
-  root.Sim = { STEP, start, step, ground, roof, pressY, hyp, clamp };
+  root.Sim = { STEP, start, step, ground, roof, pressY, jetOn, blinkOff, hyp, clamp };
 })(globalThis);

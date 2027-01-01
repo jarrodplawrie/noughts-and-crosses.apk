@@ -7,6 +7,9 @@
     cave: { bpm: 84, root: 45, scale: [0, 2, 3, 5, 7, 8, 10], ch: [0, 5, 2, 6], seed: 12, lead: 'sine', kick: .25 },
     forge: { bpm: 126, root: 47, scale: [0, 2, 3, 5, 7, 8, 11], ch: [0, 0, 5, 4], seed: 21, lead: 'square', kick: .9 },
     moon: { bpm: 138, root: 48, scale: [0, 1, 3, 5, 7, 8, 10], ch: [0, 5, 1, 4], seed: 30, lead: 'sawtooth', kick: 1 },
+    frost: { bpm: 112, root: 52, scale: [0, 2, 4, 5, 7, 9, 11], ch: [0, 4, 5, 3], seed: 41, lead: 'sine', kick: .55 },
+    ember: { bpm: 132, root: 45, scale: [0, 1, 4, 5, 7, 8, 10], ch: [0, 1, 0, 6], seed: 52, lead: 'square', kick: 1 },
+    crown: { bpm: 122, root: 50, scale: [0, 2, 4, 6, 7, 9, 11], ch: [0, 4, 1, 5], seed: 63, lead: 'triangle', kick: .8 },
   };
   const hz = n => 440 * 2 ** ((n - 69) / 12);
   const h = n => { const s = Math.sin(n * 91.7 + 4.1) * 9431.17; return s - Math.floor(s); };
@@ -53,6 +56,7 @@
     boing: t => { tone(160, t, .35, .25, 'sine', 620); tone(320, t + .05, .25, .1, 'sine', 900); }, burn: t => hiss(t, .9, .3, 500, 2600), dash: t => hiss(t, .25, .32, 600, 3400), hook: t => { tone(700, t, .14, .14, 'triangle', 1100); hiss(t, .1, .1, 4000, 2000); },
     slam: t => { tone(95, t, .35, .45, 'sine', 32); hiss(t, .25, .25, 500, 120); }, shard: t => { hiss(t, .3, .25, 5000, 1800); tone(1500, t, .2, .06, 'triangle', 700); }, creak: t => tone(150, t, .25, .08, 'sawtooth', 110), lob: t => tone(200, t, .18, .14, 'sine', 420), drip: t => tone(520, t, .14, .08, 'sine', 200), splat: t => hiss(t, .14, .14, 900, 300),
     roar: t => { tone(150, t, 1.1, .24, 'sawtooth', 48); hiss(t, 1.1, .3, 380, 120); }, heart: t => [76, 83].forEach((n, i) => tone(hz(n), t + i * .1, .4, .14, 'sine')), spawn: t => tone(260, t, .4, .12, 'sine', 780), dawn: t => FX.power(t), bossdie: t => { FX.roar(t); FX.power(t + .9); },
+    jet: t => hiss(t, .6, .1, 300, 900), over: t => [64, 60, 57, 52, 45].forEach((n, i) => tone(hz(n), t + i * .16, .4, .18, 'triangle')),
     win: t => [60, 64, 67, 72, 67, 72, 76, 84].forEach((n, i) => { tone(hz(n), t + i * .12, .6, .16, 'triangle'); tone(hz(n + 12), t + i * .12, .5, .06, 'sine'); }),
   };
   root.Sound = {

@@ -10,7 +10,7 @@ const gaps = new Map();
 function lost(L, p) {
   if (Sim.ground(L, p.x) < 9e4) return false;
   let i = p.x / 8 | 0, j = i; while (i > 0 && L.H[i] > 9e4) i--; while (L.H[j] > 9e4) j++;
-  const key = L.i + ':' + i; if (!gaps.has(key)) { const inside = L.ents.some(e => ['plat', 'hook', 'draft', 'jelly'].includes(e.t) && e.x > i * 8 - 40 && e.x < j * 8 + 40); gaps.set(key, Math.max(L.H[i], L.H[j]) + (inside ? 110 : 4)); }
+  const key = L.i + ':' + i; if (!gaps.has(key)) { let y = Math.max(L.H[i], L.H[j]) + 4; for (const e of L.ents) if (e.x > i * 8 - 40 && e.x < j * 8 + 40) y = Math.max(y, e.t === 'plat' ? e.y + (e.my || 0) + (e.r || 0) + 6 : e.t === 'jelly' ? e.y : e.t === 'draft' ? Math.min(e.y, y + 106) : e.t === 'hook' ? Math.min(e.y + 250, y + 106) : 0); gaps.set(key, y); }
   return p.y > gaps.get(key);
 }
 function search(L, from, cost, done, max = 25000, weight = 60) {

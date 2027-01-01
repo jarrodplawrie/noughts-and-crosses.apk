@@ -120,6 +120,63 @@
       b.flat(1120); b.extra.arena = [ax, ax + 1100];
       b.put('hush', -500, 300).step(-600).flat(400);
       return b; } },
+
+    // ---- The last three: three attempts each, then the level starts over (extra.tries)
+    { name: 'Frostlight Pass', theme: 'frost', blurb: 'Three lamps left. Three attempts at each.', make() {
+      const b = Builder(560); b.extra.tries = 3; b.extra.ice = 1;
+      b.put('hint', 210, 0, { s: 'tries' }).row(330, 30, 6).put('hint', 560, 0, { s: 'ice' }).flat(680).arc(0, 50, 200, 70, 5).gap(200);
+      b.put('snuffer', 190, 0, { range: 90 }).put('lantern', 250, 84).flat(360);
+      b.step(-80).put('spikes', 210, 0, { w: 120 }).arc(130, 60, 160, 70, 5).flat(440);
+      b.put('plat', 130, 20, { w: 110, k: 'glass', mx: 50, per: 3.6 }).put('plat', 350, 50, { w: 110, k: 'glass', mx: 50, per: 3.6, ph: 2 }).put('moth', 240, 170, { rx: 80, ry: 30 }).row(100, 100, 3).row(320, 130, 3).gap(480);
+      b.put('check', 80).flat(200).roof(380).flat(120).put('stal', 60, 330).put('stal', 200, 330).put('stal', 340, 330).put('snuffer', 270, 0, { range: 80 }).row(40, 30, 8, 50).flat(480);
+      b.slope(320, 130).put('lantern', 130, 80).flat(240).noroof();
+      b.put('draft', 150, -200, { w: 130, h: 580 }).row(150, 90, 1).row(150, 170, 1).row(150, 250, 1).gap(304).step(-250);
+      b.put('snuffer', 170, 0, { range: 100 }).put('kettle', 380, 0).flat(520);
+      b.put('hook', 170, 240).put('hook', 470, 250).put('moth', 320, 60, { rx: 40, ry: 60 }).ring(320, 190, 30, 6).gap(664).put('check', 70).flat(240);
+      b.put('plat', 130, 10, { w: 100, k: 'glass', fall: 1 }).put('plat', 300, 50, { w: 100, k: 'glass', fall: 1 }).put('plat', 470, 90, { w: 100, k: 'glass', fall: 1 }).row(115, 50, 2).row(285, 90, 2).row(455, 130, 2).gap(600).step(-60);
+      b.put('snuffer', 240, 0, { range: 140, big: 1 }).put('plat', 170, 105, { w: 110, k: 'glass' }).put('plat', 320, 205, { w: 110, k: 'glass' }).put('lantern', 440, 290).row(285, 240, 3).flat(620);
+      b.arc(20, 90, 400, 30, 8).put('urchin', 220, -20).gap(424).put('check', 80).flat(260);
+      b.put('jelly', 130, 0).row(130, 140, 1).row(130, 210, 1).flat(264).step(-220).put('urchin', 190, 22).flat(400);
+      b.hills(640, 110, 2).put('moth', -430, 190, { rx: 90, ry: 40 }).put('snuffer', -300, 0, { range: 70 }).put('lantern', -150, 210).flat(160);
+      b.put('draft', 150, -200, { w: 130, h: 560 }).put('draft', 450, -200, { w: 130, h: 560 }).put('moth', 300, 150, { rx: 40, ry: 90 }).row(150, 150, 1).row(450, 150, 1).gap(600);
+      b.put('lantern', 190, 90).row(60, 30, 5).flat(360).put('gate', 100).flat(400);
+      return b; } },
+
+    { name: 'Ember Deeps', theme: 'ember', dark: .4, blurb: 'Mind the floor. It breathes.', make() {
+      const b = Builder(560); b.extra.tries = 3;
+      b.roof(440).row(240, 30, 5).put('hint', 420, 0, { s: 'jet' }).flat(560);
+      b.put('jet', 80, 0, { w: 70, h: 230, per: 3 }).put('jet', 300, 0, { w: 70, h: 230, per: 3, ph: 1.5 }).row(60, 30, 2).row(170, 30, 2).row(280, 30, 2).flat(420).put('lantern', 30, 84).flat(200);
+      b.put('plat', 140, 10, { w: 110, k: 'iron', blink: 3.4 }).put('plat', 330, 40, { w: 110, k: 'iron', blink: 3.4, ph: 1.2 }).put('hint', -60, 0, { s: 'blink' }).row(120, 50, 2).row(310, 80, 2).gap(464);
+      b.put('check', 70).flat(200).slope(400, 180).put('snuffer', -190, 0, { range: 90 }).put('kettle', 160, 0).flat(320);
+      b.put('hook', 180, 240).put('jet', 180, -140, { w: 80, h: 150, per: 2.6 }).put('hook', 480, 240).ring(330, 190, 30, 6).gap(664).put('lantern', 130, 84).flat(260);
+      b.put('crush', 110, 0, { w: 90, h: 260, per: 2.4 }).put('jet', 250, 0, { w: 70, h: 200, per: 2.4, ph: 1 }).put('crush', 390, 0, { w: 90, h: 260, per: 2.4, ph: .8 }).row(90, 30, 8, 46).flat(540);
+      b.put('check', 70).flat(180).step(-100).put('spikes', 210, 0, { w: 220 }).put('plat', 210, 100, { w: 100, k: 'iron', mx: 90, per: 3.6 }).row(130, 150, 5).flat(420).step(-90).put('urchin', 160, 22).flat(300);
+      b.put('plat', 130, 20, { w: 100, k: 'gear', r: 90, per: 6 }).put('plat', 330, 20, { w: 100, k: 'gear', r: 90, per: 6, ph: 3.14 }).ring(230, 60, 34, 7).put('lantern', 230, 190).gap(464);
+      b.put('snuffer', 200, 0, { range: 130, big: 1 }).put('moth', 330, 140, { rx: 90, ry: 30 }).flat(460).put('check', 60).put('hint', 120, 0, { s: 'run' }).flat(240);
+      b.extra.chase = { x0: b.x - 40, v: 236 };
+      b.row(40, 30, 6, 50).flat(360).step(-70).put('jet', 180, 0, { w: 60, h: 90, per: 2.2 }).flat(340).arc(0, 60, 180, 60, 5).gap(184).flat(240).step(70).put('spikes', 130, 0, { w: 110 }).arc(50, 60, 160, 70, 5).flat(380);
+      b.put('plat', 130, 10, { w: 110, k: 'iron', fall: 1 }).put('plat', 310, 10, { w: 110, k: 'iron', fall: 1 }).row(110, 50, 2).row(290, 50, 2).gap(440).put('bramble', 200, 0, { w: 50, h: 180 }).row(40, 30, 3).flat(360).slope(320, -90).row(-300, 50, 6, 50);
+      b.put('hook', 190, 230).gap(384).flat(200); b.extra.chase.x1 = b.x;
+      b.put('check', 50).flat(160).put('jelly', 100, 0).put('plat', 270, 210, { w: 120, k: 'iron' }).put('lantern', 300, 285).row(235, 245, 3).flat(440).put('jet', 60, 0, { w: 70, h: 230, per: 2.6 }).put('lantern', 190, 90).flat(300).put('gate', 110).flat(400);
+      return b; } },
+
+    { name: 'The Crown of Dawn', theme: 'crown', blurb: 'The highest lamp of all.', make() {
+      const b = Builder(560); b.extra.tries = 3;
+      b.row(260, 30, 5).flat(520).put('plat', 120, 30, { w: 110, k: 'puff', blink: 3.2 }).put('plat', 300, 70, { w: 110, k: 'puff', blink: 3.2, ph: 1 }).put('plat', 480, 110, { w: 110, k: 'puff', blink: 3.2, ph: 2 }).row(100, 70, 2).row(280, 110, 2).row(460, 150, 2).gap(600).step(-90);
+      b.put('snuffer', 180, 0, { range: 90 }).put('snuffer', 290, 0, { range: 80 }).put('lantern', 250, 190).flat(420);
+      b.put('draft', 150, -220, { w: 130, h: 620 }).put('urchin', 300, 240).put('draft', 450, -220, { w: 130, h: 620 }).row(150, 180, 1).row(450, 180, 1).gap(600).put('check', 70).flat(240);
+      b.put('jelly', 120, 20).put('jelly', 340, 20).put('jelly', 560, 20).arc(120, 130, 220, 100, 5).arc(340, 130, 220, 100, 5).put('lantern', 340, 280).gap(680).step(-120);
+      b.put('kettle', 330, 0).put('spikes', 180, 0, { w: 110 }).arc(100, 60, 160, 70, 5).flat(440);
+      b.put('hook', 180, 250).put('hook', 490, 280).put('hook', 800, 250).put('moth', 340, 130, { rx: 40, ry: 50 }).put('moth', 650, 130, { rx: 40, ry: 50 }).ring(340, 200, 30, 6).ring(650, 200, 30, 6).gap(984).put('check', 80).flat(260);
+      b.put('jet', 120, 0, { w: 70, h: 230, per: 2.4 }).put('jet', 280, 0, { w: 70, h: 230, per: 2.4, ph: .8 }).put('jet', 440, 0, { w: 70, h: 230, per: 2.4, ph: 1.6 }).row(100, 30, 2).row(260, 30, 2).row(420, 30, 2).flat(560).put('lantern', 30, 90).flat(120);
+      b.put('plat', 200, 20, { w: 100, k: 'gear', r: 110, per: 6 }).put('plat', 200, 20, { w: 100, k: 'gear', r: 110, per: 6, ph: 3.1416 }).put('plat', 480, 60, { w: 110, k: 'puff', my: 80, per: 3.4 }).ring(200, 20, 50, 8).row(460, 160, 2).gap(624).step(-100);
+      b.put('snuffer', 220, 0, { range: 140, big: 1 }).put('plat', 160, 105, { w: 110, k: 'puff' }).put('plat', 310, 205, { w: 110, k: 'puff' }).put('lantern', 420, 290).row(275, 240, 3).flat(560).put('check', 70).put('hint', 150, 0, { s: 'run' }).flat(280);
+      b.extra.chase = { x0: b.x - 40, v: 242 };
+      b.row(40, 30, 6, 50).flat(360).arc(0, 60, 180, 60, 5).gap(184).flat(240).step(-80).put('urchin', 170, 22).arc(90, 60, 160, 80, 5).flat(340);
+      b.put('plat', 120, 10, { w: 110, k: 'puff', fall: 1 }).put('plat', 290, 30, { w: 110, k: 'puff', fall: 1 }).put('plat', 460, 50, { w: 110, k: 'puff', fall: 1 }).row(100, 50, 2).row(270, 70, 2).row(440, 90, 2).gap(584);
+      b.flat(240).put('jelly', 60, 0).flat(120).step(-200).row(40, 30, 5, 50).flat(360).step(90).flat(200).put('hook', 190, 230).gap(384).flat(260); b.extra.chase.x1 = b.x;
+      b.put('check', 50).flat(200).put('lantern', 130, 90).ring(330, 90, 50, 10).flat(420).put('gate', 120).flat(420);
+      return b; } },
   ];
 
   root.Levels = { LEVELS, DX, PIT, build(i) {
