@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Gumboot Gus</title>
+<meta name="claude:search" content="A 3D platform game in the style of mid-1990s consoles. Gus, a purple platypus in yellow gumboots, runs, bubble-hops and tail-whacks through a creek, an opal mine, a farm chase and a stormy rooftop to beat a junk-hoarding ibis. Chunky pixels, touch controls, keyboard and gamepad. A retro mascot corridor platformer with five levels.">
+<meta name="theme-color" content="#1c0f2e">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="screen" aria-label="Game"></canvas>
+
+<div id="hud" hidden>
+  <div class="stat" id="h-opals"><img alt="Opals"><b>0</b></div>
+  <div class="stat" id="h-pots"><img alt="Pots"><b>0/0</b></div>
+  <div class="stat right" id="h-lives"><b>5</b><img alt="Lives"></div>
+  <button id="h-pause" aria-label="Pause"><i></i><i></i></button>
+  <div id="boss" hidden><span>The Baron</span><div><i></i><i></i><i></i><i></i></div></div>
+</div>
+<div id="hint" role="status"></div>
+
+<div id="touch" hidden>
+  <div id="pad"><div id="stick"><i></i></div></div>
+  <button id="b-whack" tabindex="-1">Whack</button>
+  <button id="b-jump" tabindex="-1">Jump</button>
+</div>
+
+<section id="title" class="screen">
+  <h1 class="logo" aria-label="Gumboot Gus"><span class="l1" aria-hidden="true"></span><span class="l2" aria-hidden="true"></span></h1>
+  <div class="menu">
+    <button data-go="start" class="big">Play</button>
+    <button data-go="options">Options</button>
+  </div>
+</section>
+
+<section id="map" class="screen dim" hidden>
+  <header><h2>Pick a spot</h2><button data-go="title" class="small">Back</button></header>
+  <div id="cards"></div>
+  <p id="tally"></p>
+</section>
+
+<section id="card" class="screen solid" hidden><div class="boot"></div><h2></h2><p></p></section>
+
+<section id="pause" class="screen dim" hidden>
+  <h2>Paused</h2>
+  <div class="menu"><button data-go="resume" class="big">Keep going</button><button data-go="retry">Start level again</button><button data-go="options">Options</button><button data-go="map">Leave level</button></div>
+</section>
+
+<section id="options" class="screen dim" hidden>
+  <h2>Options</h2>
+  <div class="menu list">
+    <button data-opt="music">Music<b></b></button>
+    <button data-opt="sfx">Sound effects<b></b></button>
+    <button data-opt="chunky">Chunky pixels<b></b></button>
+    <button data-opt="tv">Old TV lines<b></b></button>
+    <button data-opt="ruby" hidden>Ruby gumboots<b></b></button>
+    <p class="keys">Keyboard: arrows or WASD to run, Space to jump, X to whack, Esc to pause. Gamepads work too.</p>
+    <button data-go="closeoptions" class="big">Done</button>
+  </div>
+</section>
+
+<section id="results" class="screen dim" hidden>
+  <h2>Creek cleaned!</h2>
+  <div id="score"></div>
+  <div id="badges"></div>
+  <div class="menu row"><button data-go="next" class="big">Next</button><button data-go="retry">Again</button><button data-go="map">Map</button></div>
+</section>
+
+<section id="over" class="screen solid" hidden>
+  <h2>Out of boots</h2><p>The Baron sends his regards.</p>
+  <div class="menu"><button data-go="continue" class="big">Try again</button><button data-go="map">Map</button></div>
+</section>
+
+<section id="ending" class="screen dim" hidden>
+  <h2>The creek runs clear!</h2>
+  <p>The Baron was last seen head-first in a skip. The water is sweet, the frogs are singing, and Gus has gone for a paddle.</p>
+  <p id="endtally"></p>
+  <div class="menu"><button data-go="map" class="big">Back to the map</button></div>
+</section>
+
+<section id="nogl" class="screen solid" hidden><h2>No 3D here</h2><p>This game needs WebGL, and this browser has it turned off or does not support it.</p></section>
+
+<script src="js/core.js"></script>
+<script src="js/tex.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/view.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

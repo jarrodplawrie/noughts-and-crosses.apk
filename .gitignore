@@ -7,8 +7,8 @@ password.txt
 .env*
 
 # Made by the build and the tests
-android/build/
-android/.tools/
+build/
+.tools/
 *.apk
 *.idsig
 *.zip

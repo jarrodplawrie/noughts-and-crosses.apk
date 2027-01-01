@@ -1,0 +1,58 @@
+// Drives the real game in Chromium: menus, keys, touch, losing, winning, saving and screen sizes.
+//   node browser.cjs [part]      parts: flow touch sizes; all of them if none is named
+const L = require('./lib.cjs'), only = process.argv[2]; let bad = 0;
+const check = (ok, what) => { console.log(`${ok ? 'ok' : 'FAIL'} ${what}`); if (!ok) bad++; };
+const until = (page, f, a, ms = 15000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+const parts = {
+  async flow() {
+    const g = await L.open(), p = g.page;
+    check(await p.isVisible('#title') && !(await p.isVisible('#hud')), 'opens on the title');
+    await p.click('[data-go=start]'); check(await p.isVisible('#map') && await p.locator('.spot:not([disabled])').count() === 1, 'map shows one open level');
+    await p.click('.spot'); check(await until(p, () => gus.state === 'play'), 'first level starts');
+    await p.keyboard.down('ArrowUp'); check(await until(p, () => gus.world.player.s > 7), 'up arrow runs forward'); await p.keyboard.press('Space'); check(await until(p, () => gus.world.player.y > .8), 'space jumps'); await p.keyboard.up('ArrowUp');
+    await until(p, () => gus.world.player.ground); await p.evaluate(() => { const w = gus.world; Object.assign(w.player, { s: 18.9, x: 0, y: 0, vs: 0 }); w.player.face = 0; }); await p.keyboard.press('x'); check(await until(p, () => gus.world.pots > 0), 'X smashes a pot');
+    await p.keyboard.press('Escape'); const at = await p.evaluate(() => gus.world.time); await p.waitForTimeout(400); check(await p.isVisible('#pause') && at === await p.evaluate(() => gus.world.time), 'Esc pauses');
+    await p.click('#pause [data-go=options]'); await p.click('[data-opt=tv]'); check(await p.evaluate(() => JSON.parse(localStorage['gumboot-gus-1']).opt.tv), 'options are saved'); await p.click('[data-go=closeoptions]'); await p.click('[data-go=resume]');
+    /* Lose a life in the gloop, then come back at the bell. */
+    await p.evaluate(() => { const w = gus.world; Object.assign(w.player, { s: 81, x: 0, y: 0, vy: 0 }); }); check(await until(p, () => gus.world.check), 'bell saves progress');
+    await p.evaluate(() => Object.assign(gus.world.player, { s: 74, x: 3, y: 0, vy: 0, vs: 0 })); check(await until(p, () => gus.world.player.state === 'dead' && gus.world.player.how === 'gloop'), 'gloop is deadly');
+    check(await until(p, () => gus.world.player.state === 'play' && gus.world.deaths === 1) && Math.abs(await p.evaluate(() => gus.world.player.s) - 81.5) < .6 && await p.evaluate(() => gus.save.lives) === 4, 'comes back at the bell, one life down');
+    await p.evaluate(() => Object.assign(gus.world.player, { s: 239.6, x: 0, y: 0, vy: 0, face: 0 })); await p.keyboard.press('x'); check(await until(p, () => gus.world.won), 'valve ends the level');
+    check(await until(p, () => gus.state === 'results'), 'results appear'); check(await p.evaluate(() => gus.save.open) === 2, 'next level unlocks');
+    await p.click('[data-go=next]'); check(await until(p, () => gus.state === 'play' && gus.world.L.look.back === 'mine'), 'second level starts');
+    await p.evaluate(() => { gus.save.lives = 0; gus.world.player.die('fall'); }); check(await until(p, () => gus.state === 'over'), 'no lives left ends the game'); await p.click('[data-go=continue]'); check(await until(p, () => gus.state === 'play' && gus.save.lives === 5), 'and it can be tried again');
+    await p.reload(); await until(p, () => window.gus && gus.world); check(await p.evaluate(() => gus.save.open) === 2, 'progress survives a restart');
+    await p.evaluate(() => gus.enter(4)); await until(p, () => gus.state === 'play'); await p.evaluate(() => { gus.world.god = true; gus.world.boss.hp = 1; gus.world.boss.hurt(); }); check(await until(p, () => gus.world.ents.some(e => e.constructor.name === 'Valve'), null, 20000), 'beaten Baron leaves the valve');
+    await p.evaluate(() => Object.assign(gus.world.player, { s: 10.6, x: 0, y: 0, face: 0 })); await p.keyboard.press('x'); await until(p, () => gus.state === 'results'); await p.click('[data-go=next]'); check(await p.isVisible('#ending'), 'ending shows');
+    check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
+  },
+  async touch() {
+    const g = await L.open({ viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: true }), p = g.page, cdp = await g.ctx.newCDPSession(p);
+    const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+    await p.tap('[data-go=start]'); await p.tap('.spot'); await until(p, () => gus.state === 'play'); check(await p.isVisible('#b-jump') && await p.isVisible('#stick'), 'touch controls show');
+    await T('touchStart', [[120, 250, 1]]); await T('touchMove', [[120, 190, 1]]); check(await until(p, () => gus.world.player.s > 6), 'thumb stick runs'); const B = await p.locator('#b-jump').boundingBox(), bx = B.x + B.width / 2, by = B.y + B.height / 2;
+    await T('touchStart', [[120, 190, 1], [bx, by, 2]]); check(await until(p, () => gus.world.player.y > .8), 'jumps while running, two thumbs at once'); await T('touchEnd', [[120, 190, 1]]); await T('touchEnd', []);
+    const s = await p.evaluate(() => gus.world.player.s); await p.waitForTimeout(700); const s2 = await p.evaluate(() => gus.world.player.s); await p.waitForTimeout(300); check(Math.abs(await p.evaluate(() => gus.world.player.s) - s2) < .05, 'stops when the thumb lifts');
+    await p.tap('#h-pause'); check(await p.isVisible('#pause') && !(await p.isVisible('#touch')), 'pause button works'); check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
+  },
+  async sizes() {
+    const g = await L.open(), p = g.page;
+    for (const [w, h] of [[640, 320], [740, 360], [932, 430], [1280, 800], [1024, 768], [360, 640], [412, 915], [800, 1280]]) {
+      await p.setViewportSize({ width: w, height: h });
+      for (const id of ['title', 'map', 'pause', 'options', 'results', 'over', 'ending']) {
+        const why = await p.evaluate(id => { if (id === 'map') gus.map(); else gus.go(id); const s = document.getElementById(id), out = []; for (const e of s.querySelectorAll('button,h1,h2,p')) { if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.left < -2 || r.right > innerWidth + 2) out.push(`${e.textContent.trim().slice(0, 14)} sticks out sideways`); } const bs = [...s.querySelectorAll('button')].filter(b => b.offsetParent); for (const b of bs) if (b.getBoundingClientRect().height < 40) out.push(b.textContent + ' is too small'); if (s.scrollHeight > s.clientHeight + 2 && !['map', 'options'].includes(id)) out.push('needs scrolling'); return out; }, id);
+        if (why.length) check(false, `${w}x${h} ${id}: ${why}`);
+      }
+    }
+    check(true, 'menus fit 8 screen sizes unless listed above');
+    /* On a phone, nothing drawn over the boss fight may cover anything else. */
+    const t = await L.open({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true }); await L.visit(t.page, 4, 7, 0, 0, 1200);
+    for (const [w, h] of [[640, 360], [667, 375], [740, 360], [844, 390], [932, 430], [360, 740], [390, 844]]) {
+      await t.page.setViewportSize({ width: w, height: h }); await t.page.waitForTimeout(150);
+      const over = await t.page.evaluate(() => { const b = ['h-opals', 'h-pots', 'h-lives', 'h-pause', 'boss', 'hint', 'stick', 'b-jump', 'b-whack'].map(i => [i, document.getElementById(i).getBoundingClientRect()]), out = []; if (b.some(([, r]) => !r.width)) out.push('something is missing'); b.forEach(([m, p], i) => b.slice(i + 1).forEach(([n, q]) => { if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) out.push(m + ' covers ' + n); })); return out; });
+      check(!over.length, `boss fight is clear at ${w}x${h} ${over}`);
+    }
+    await t.close(); check(!g.errors.length, 'no errors ' + g.errors.slice(0, 3)); await g.close();
+  },
+};
+(async () => { for (const n of Object.keys(parts)) if (!only || only === n) await parts[n](); process.exit(bad ? 1 : 0); })().catch(e => { console.error(e); process.exit(1); });
