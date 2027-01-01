@@ -3,6 +3,8 @@
 //   miss   two things that don't help but do no harm; the player can try again
 //   wrong  the dishonest way, and what it costs
 //   clue   a second line people only tell you when they trust you enough
+// Then add them to PEOPLE at the bottom: how they look, and what they say when you have helped.
+// The recordings are made by tools/record.py. Until you run it, a new person speaks with the device's own voice.
 const CASES = [
   // ---- Doctor ----
   { role: 'health', who: 'Milo', say: 'I came off my scooter and my knee is full of gravel.', clue: 'It stings, but I can bend it fine.',
@@ -106,4 +108,33 @@ const CASES = [
     miss: [['Show them your badge', 'they have seen a badge already.'], ['Offer them a balloon', 'they want to be heard.']],
     wrong: ['Cover for your colleague', 'If the police don’t follow the rules, nobody is safe.'] },
 ];
-if (typeof module !== 'undefined') module.exports = CASES;
+
+// look: skin 0-4 (light to dark), hair (0 short, 1 bun, 2 afro, 3 long, 4 headscarf), tint (0 dark, 1 black, 2 brown, 3 fair, 4 grey), shirt 0-5
+// small: children. seat: uses a wheelchair. pair: a second person beside them.
+const PEOPLE = {
+  'Milo': { look: [0, 0, 2, 0], small: .8, thanks: 'Thank you! Can I get back on my scooter now?' },
+  'Amina': { look: [2, 4, 1, 1], thanks: 'I can breathe! Thank you, doctor.' },
+  'Theo': { look: [3, 2, 1, 2], small: .84, thanks: 'Wow. Is that what leaves look like?' },
+  'Farmer Joy': { look: [1, 1, 3, 5], thanks: 'That is much better. You are very kind.' },
+  'Sam': { look: [1, 0, 1, 4], small: .84, thanks: 'Thanks! Will you sign my cast first?' },
+  'Mr Okafor': { look: [4, 0, 4, 4], thanks: 'Thank you for listening. It helped more than you know.' },
+  'Rosa': { look: [2, 3, 1, 3], thanks: 'I was so worried. Thank you.' },
+  'Ines': { look: [1, 3, 0, 5], thanks: 'Everyone makes mistakes. Thank you for telling me.' },
+  'Dana': { look: [0, 3, 3, 1], thanks: 'Thank you. I knew the truth would be enough.' },
+  'Ravi': { look: [2, 0, 1, 0], thanks: 'Now I can pay my rent. Thank you.' },
+  'Jo': { look: [1, 0, 0, 5], thanks: 'You believed me. Thank you.' },
+  'Mrs Lindqvist': { look: [0, 1, 4, 3], thanks: 'How lovely. Would you like a cup of tea too?' },
+  'Yusuf': { look: [2, 0, 0, 4], thanks: 'Now I understand every word. Thank you.' },
+  'Kit': { look: [0, 2, 2, 2], thanks: 'I feel so much lighter now. Thank you.' },
+  'Bea': { look: [3, 1, 1, 0], seat: true, thanks: 'At last! Thank you. See you in the library.' },
+  'Lucía': { look: [1, 3, 1, 3], thanks: 'That sounds just like Gran. Thank you.' },
+  'Pip': { look: [3, 2, 0, 2], small: .68, thanks: 'Daddy! Thank you, police person!' },
+  'Noor': { look: [2, 4, 1, 3], thanks: 'I’m so glad it got home safely.' },
+  'Two neighbours': { look: [0, 0, 3, 1], pair: [3, 3, 1, 0], thanks: 'Sorry about the noise. Sorry I shouted.' },
+  'Teacher Ana': { look: [1, 1, 2, 4], thanks: 'The children made you a card. Thank you!' },
+  'Mei': { look: [0, 3, 1, 1], thanks: 'I feel safe now. Goodnight, and thank you.' },
+  'Ash': { look: [2, 3, 2, 3], thanks: 'A whole wall? For me? Thank you!' },
+  'Walt': { look: [0, 0, 4, 5], thanks: 'Bless you. The dog says thank you too.' },
+  'Mrs Bello': { look: [4, 1, 1, 2], thanks: 'Thank you for listening, and for doing something about it.' },
+};
+if (typeof module !== 'undefined') module.exports = Object.assign(CASES, { PEOPLE });

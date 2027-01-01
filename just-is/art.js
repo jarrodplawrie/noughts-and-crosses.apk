@@ -36,10 +36,12 @@ const Art = (() => {
     const hop = o.mood === 'happy' ? Math.abs(Math.sin(t * 5)) * 9 : Math.abs(Math.cos(o.step || 0)) * 2.5 * (o.walk || 0);
     const coat = { health: '#ffffff', justice: '#4b2f86', safety: '#2563c4', planet: '#f08a24' }[o.job], shirt = coat || SHIRT[L.shirt];
     shadow(17);
-    c.save(); c.scale(f, 1); c.translate(0, -hop);
+    c.save(); c.scale(f * (o.size || 1), o.size || 1); c.translate(0, o.seat ? 0 : -hop);
+    if (o.seat) { line(p => { p.moveTo(-15, -46); p.lineTo(-14, -18); p.lineTo(13, -18); p.lineTo(17, -4); p.lineTo(23, -4); }, '#3a4a6b', 3.5); line(p => { p.moveTo(-15, -46); p.lineTo(-22, -46); }, '#3a4a6b', 3.5); dot(14, -3, 4, '#3a4a6b'); }
     const leg = o.job === 'safety' ? '#16305e' : o.job === 'justice' ? '#2b1a4d' : '#4a3a63';
-    line(p => { p.moveTo(-5, -22); p.lineTo(-5 + sw, -3); p.moveTo(5, -22); p.lineTo(5 - sw, -3); }, leg, 8);
-    line(p => { p.moveTo(-5 + sw, -2); p.lineTo(-1 + sw, -2); p.moveTo(5 - sw, -2); p.lineTo(9 - sw, -2); }, '#22122e', 6);
+    if (o.seat) { line(p => { p.moveTo(-4, -21); p.lineTo(13, -21); p.lineTo(17, -8); }, leg, 8); line(p => { p.moveTo(17, -7); p.lineTo(21, -7); }, '#22122e', 6); }
+    else line(p => { p.moveTo(-5, -22); p.lineTo(-5 + sw, -3); p.moveTo(5, -22); p.lineTo(5 - sw, -3); }, leg, 8);
+    if (!o.seat) line(p => { p.moveTo(-5 + sw, -2); p.lineTo(-1 + sw, -2); p.moveTo(5 - sw, -2); p.lineTo(9 - sw, -2); }, '#22122e', 6);
     line(p => { p.moveTo(-12, -42); o.mood === 'happy' ? p.lineTo(-22, -62) : p.lineTo(-15 - sw * .8, -27); }, mix(shirt, '#2f1640', .22), 7);
     const long = o.job === 'health' || o.job === 'justice';
     fill(p => { p.moveTo(-13, -46); p.quadraticCurveTo(0, -56, 13, -46); p.lineTo(long ? 17 : 14, long ? -13 : -19); p.quadraticCurveTo(0, long ? -9 : -16, long ? -17 : -14, long ? -13 : -19); p.closePath(); }, shirt);
@@ -50,6 +52,7 @@ const Art = (() => {
     if (o.job === 'planet') { rect(-13.5, -36, 27, 5, '#fff3b0'); line(p => { p.moveTo(18 - sw * .5, -50); p.lineTo(20 - sw * .5, -6); }, '#8a5a2b', 3.5); poly([[13 - sw * .5, -8], [27 - sw * .5, -8], [29 - sw * .5, 1], [11 - sw * .5, 1]], '#e6c15a'); }
     line(p => { p.moveTo(12, -42); o.mood === 'happy' ? p.lineTo(22, -63) : p.lineTo(16 + sw * .8, -28); }, mix(shirt, '#2f1640', .06), 7);
     dot(o.mood === 'happy' ? 22 : 16 + sw * .8, o.mood === 'happy' ? -65 : -26, 4, skin);
+    if (o.seat) { line(p => p.arc(-5, -13, 13.5, 0, TAU), '#3a4a6b', 3.2); line(p => { for (let i = 0; i < 3; i++) { const a = i * TAU / 6; p.moveTo(-5 - Math.cos(a) * 12, -13 - Math.sin(a) * 12); p.lineTo(-5 + Math.cos(a) * 12, -13 + Math.sin(a) * 12); } }, '#8f9bb0', 1.4); dot(-5, -13, 3, '#f2545b'); }
     // head
     const y = -66 + (o.mood === 'sad' ? 3 : 0);
     if (L.hair === 2) dot(0, y - 5, 22, hair); if (L.hair === 3) rect(-17, y - 10, 30, 34, hair, 13); if (L.hair === 1) dot(-9, y - 19, 8, hair);

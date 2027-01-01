@@ -53,11 +53,22 @@ police officer and caretaker.
   paying your share each evening. Skipping it brings a fine, more litter and more breakages.
 - **You win** when Health, Justice, Safety and Planet are all at 90 or more at the end of a day.
 
+- **Everything is read aloud.** Each person has their own voice, a narrator reads the rest, and the words light
+  up as they are read. The speech bubble button switches it off and on, *Hear it again* (or the R key) repeats,
+  and pressing the four bars at the top reads out how the world is doing.
+
 Open `just-is/index.html` in a browser. It needs no internet and saves in that browser only. The people and
 their stories are in `cases.js`, the rules and prices in `rules.js`, the drawings in `art.js`, and the
 screen and controls in `game.js`.
 
+The recordings are in `voice/`, one file per person. All the words are in `cases.js` and `speech.js`; after
+changing any, run `tools/record.py`, which records only what is new, then `tools/listen.py`, which checks the
+recordings with speech-to-text. Both say at the top what they need. Until a new line is recorded, the game reads it
+with the device's own voice. The voices are computer-made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)
+(Apache 2.0) and are not recordings of real people.
+
 `node just-is/tests/rules.cjs` plays hundreds of whole games to check that honesty is the easier road.
+`node just-is/tests/voices.cjs` checks that every line the game can say has a recording.
 `node just-is/tests/play.cjs` plays the real page in Chromium on five screen sizes, and needs Playwright.
 
 ## Fonts

@@ -61,7 +61,6 @@ const Rules = (() => {
     if (!s.deck[role] || !s.deck[role].length) s.deck[role] = shuffle(cases.map((c, i) => i).filter(i => cases[i].role === role), rnd);
     return s.deck[role].pop();
   }
-  const look = rnd => ({ skin: Math.floor(rnd() * 5), hair: Math.floor(rnd() * 5), tint: Math.floor(rnd() * 5), shirt: Math.floor(rnd() * 6) });
 
   function startDay(s, rnd = Math.random) {
     s.day++; s.t = 0; s.planted = 0; s.phase = 'day';
@@ -71,8 +70,8 @@ const Rules = (() => {
     for (const role of PEOPLE) {
       const upset = s.grudges.filter(g => g.role === role);
       const spots = shuffle([-37, -25, -13, 13, 25, 37], rnd).map(d => ROLES[role].at + deg(d + rnd() * 4 - 2));
-      for (let k = 0; k < 2; k++) s.items.push({ id: s.next++, kind: 'person', role, a: spots.pop(), c: draw(s, role, rnd), look: look(rnd), tries: 0 });
-      for (const g of upset.slice(0, 2)) s.items.push({ id: s.next++, kind: 'sorry', role, a: spots.pop(), who: g.who, cost: g.cost, look: g.look, g: g.id });
+      for (let k = 0; k < 2; k++) s.items.push({ id: s.next++, kind: 'person', role, a: spots.pop(), c: draw(s, role, rnd), tries: 0 });
+      for (const g of upset.slice(0, 2)) s.items.push({ id: s.next++, kind: 'sorry', role, a: spots.pop(), who: g.who, cost: g.cost, g: g.id });
     }
     let litter = 3 + e.mess + (s.owed ? 2 : 0);
     if (s.owned.recycle) litter = Math.ceil(litter / 2);
@@ -110,7 +109,7 @@ const Rules = (() => {
     }
     s.wrong++; item.mood = 'sad';
     const cost = 20;
-    s.grudges.push({ id: item.id, role: r, who: c.who, cost: 10, look: item.look });
+    s.grudges.push({ id: item.id, role: r, who: c.who, cost: 10 });
     trust(s, -10); meter(s, r, -8);
     return { kind: 'wrong', text: c.wrong[1], coins: coins(s, -cost) };
   }

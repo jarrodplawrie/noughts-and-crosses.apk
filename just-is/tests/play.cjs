@@ -11,14 +11,20 @@ const shots = process.argv[2], url = 'file://' + path.join(__dirname, '../index.
     await p.goto(url); await p.waitForTimeout(500); await shot(p, name + '-title');
     const J = f => p.evaluate(f);
     await p.click('#play'); await p.waitForTimeout(200);
+    // the first game opens with the instructions, read out and marked as they are read
+    assert.equal(await p.textContent('#sheet h2'), 'How to play'); await p.waitForSelector('.how .reading'); await shot(p, name + '-how'); await p.click('#sheet > .main');
     assert.equal(await J(() => JustIs.mode), 'walk');
     // really walk to the first person
     await p.keyboard.down('ArrowRight'); await p.waitForFunction(() => /^Help/.test(document.getElementById('act').textContent), null, { timeout: 20000 }); await p.keyboard.up('ArrowRight');
     await shot(p, name + '-walk');
-    await p.keyboard.press('Space'); await p.waitForTimeout(600); await shot(p, name + '-talk');
+    await p.keyboard.press('Space'); await p.waitForSelector('.quote.reading'); await p.waitForTimeout(300); await shot(p, name + '-talk');
+    { const who = await p.textContent('#sheet h2'); assert((await J(() => Voice.log.at(-1))).startsWith(who + '|'), 'people speak for themselves'); }
     const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#sheet button')].every(x => { const r = x.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && x.scrollWidth <= x.clientWidth + 1; }));
     assert(await fits(), name + ' sheet fits');
     const pick = kind => p.evaluate(k => { const s = JustIs.S, h = document.querySelector('#sheet h2').textContent, c = Rules.cases.find(c => c.who === h); [...document.querySelectorAll('.opts button')].find(x => x.textContent === (k === 'miss' ? c.miss[0][0] : c[k][0]) )?.click(); }, kind);
+    if (name === 'phone') { // hear a whole conversation through to the last choice, in order
+      await p.waitForFunction(() => document.querySelector('.opts button:last-child').classList.contains('reading'), null, { timeout: 60000 }); await shot(p, name + '-reading');
+      await p.click('.again'); await p.waitForSelector('.quote.reading'); }
     await pick('miss'); await pick('right'); await p.waitForTimeout(300); await shot(p, name + '-right');
     assert(await p.locator('.good').count()); await p.click('#sheet .main');
     // jump to a breakage and mend it with the button
@@ -38,6 +44,10 @@ const shots = process.argv[2], url = 'file://' + path.join(__dirname, '../index.
     assert.equal(await p.textContent('#act'), 'Finish the day'); await p.click('#act'); await p.click('#sheet .main'); await p.waitForTimeout(300); assert.match(await p.textContent('#sheet h2'), /just is/); await shot(p, name + '-win');
     await p.reload(); await p.waitForTimeout(200); assert.match(await p.textContent('#play'), /Carry on/); await p.click('#play'); assert.equal(await J(() => JustIs.mode), 'evening');
     await p.click('#sheet > .main'); assert.equal(await J(() => JustIs.mode), 'walk');
+    // switching it off stops it, and it stays off
+    await J(() => { JustIs.S.items = []; }); await p.click('#aloud'); const quiet = await J(() => Voice.log.length); await p.waitForTimeout(500); assert.equal(await J(() => Voice.log.length), quiet);
+    await p.reload(); assert.equal(await J(() => Voice.on), false); await p.click('#read'); await p.waitForSelector('.name .reading'); assert.equal(await J(() => Voice.on), true);
+    const missing = await J(() => Voice.missing); assert.deepEqual(missing, []);
     console.log(name, 'ok'); await p.close();
   };
   // Sizes don't depend on each other, so they share the work: three at a time, or fewer on a small computer.
