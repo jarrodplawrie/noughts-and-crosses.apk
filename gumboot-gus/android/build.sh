@@ -13,8 +13,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_CODE=3          # must go up by at least 1 for every update, and for every file uploaded to Play
-VERSION_NAME=1.2
+VERSION_CODE=4          # must go up by at least 1 for every update, and for every file uploaded to Play
+VERSION_NAME=1.2.1
 MIN_SDK=24              # Android 7
 TARGET_SDK=36           # Android 16
 

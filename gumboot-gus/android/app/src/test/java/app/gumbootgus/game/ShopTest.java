@@ -108,6 +108,26 @@ public class ShopTest {
 
     @Test public void notOnSaleYet() throws Exception { play.sells = false; open(); says(false, false, "", "missing"); play.sells = true; shop().buy(); assertEquals(0, play.shown); says(false, false, "$4.99", ""); }
 
+    /** Whether the payment screen was opened with this offer's token. Its getters are the library's own. */
+    private static boolean holds(Object o, String text, int deep) throws IllegalAccessException {
+        if (o == null || deep == 0) return false;
+        if (o instanceof String) return text.equals(o);
+        if (o instanceof Iterable) { for (Object x : (Iterable<?>) o) if (holds(x, text, deep - 1)) return true; return false; }
+        if (o.getClass().getName().endsWith("ProductDetails") || !o.getClass().getName().startsWith("com.android.billingclient")) return false;
+        for (java.lang.reflect.Field f : o.getClass().getDeclaredFields()) { if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue; f.setAccessible(true); if (holds(f.get(o), text, deep - 1)) return true; }
+        return false;
+    }
+
+    @Test public void aSaleIsWhatPeopleSeeAndPay() throws Exception {
+        play.offers = FakePlay.offer(4990000, "full", "") + "," + FakePlay.offer(2990000, "sale", "") + "," + FakePlay.offer(990000, "rent", ",\"rentalDetails\":{\"rentalPeriod\":\"P2D\"}");
+        open(); says(false, false, "$2.99", ""); shop().buy(); assertEquals(1, play.shown);
+        assertTrue(holds(play.asked, "sale", 6)); assertFalse(holds(play.asked, "full", 6)); assertFalse(holds(play.asked, "rent", 6));
+    }
+
+    @Test public void onlyForRentIsNotForSale() throws Exception { play.offers = FakePlay.offer(990000, "rent", ",\"rentalDetails\":{\"rentalPeriod\":\"P2D\"}"); open(); says(false, false, "", "missing"); shop().buy(); assertEquals(0, play.shown); }
+
+    @Test public void oneOfferAlone() throws Exception { play.offers = ""; open(); says(false, false, "$4.99", ""); shop().buy(); assertTrue(holds(play.asked, "offer", 6)); }
+
     @Test public void noPrice() throws Exception { play.pricesFail = true; open(); says(false, false, "", "offline"); play.pricesFail = false; comeBack(); says(false, false, "$4.99", ""); }
 
     @Test public void letsGoOfGooglePlayAtTheEnd() { open(); app.pause().stop().destroy(); assertEquals(1, play.closed); assertFalse(play.isReady()); }

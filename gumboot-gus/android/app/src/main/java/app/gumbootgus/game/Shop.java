@@ -97,13 +97,13 @@ final class Shop implements PurchasesUpdatedListener {
 
     /** Opens Google Play's payment screen or, while there is no price, asks for one again. */
     void buy() {
-        if (item == null) {
+        OneTimePurchaseOfferDetails offer = offer();
+        if (offer == null) {
             refresh();
             return;
         }
         ProductDetailsParams.Builder what = ProductDetailsParams.newBuilder().setProductDetails(item);
-        OneTimePurchaseOfferDetails offer = item.getOneTimePurchaseOfferDetails();
-        if (offer != null && offer.getOfferToken() != null && !offer.getOfferToken().isEmpty()) {
+        if (offer.getOfferToken() != null && !offer.getOfferToken().isEmpty()) {
             what.setOfferToken(offer.getOfferToken());
         }
         BillingResult result = play.launchBillingFlow(activity, BillingFlowParams.newBuilder()
@@ -152,7 +152,7 @@ final class Shop implements PurchasesUpdatedListener {
                         List<ProductDetails> items = found.getProductDetailsList();
                         item = items.isEmpty() ? null : items.get(0);
                     }
-                    priceNote = item != null ? "" : ok ? "missing" : "offline";
+                    priceNote = offer() != null ? "" : ok ? "missing" : "offline";
                     summarise();
                 }));
     }
@@ -191,8 +191,21 @@ final class Shop implements PurchasesUpdatedListener {
         summarise();
     }
 
+    /** The cheapest way to buy it outright, so that a sale set up in Play Console is what people see and pay. */
+    private OneTimePurchaseOfferDetails offer() {
+        if (item == null) return null;
+        List<OneTimePurchaseOfferDetails> offers = item.getOneTimePurchaseOfferDetailsList();
+        if (offers == null || offers.isEmpty()) return item.getOneTimePurchaseOfferDetails();
+        OneTimePurchaseOfferDetails best = null;
+        for (OneTimePurchaseOfferDetails o : offers) {
+            if (o.getRentalDetails() != null || o.getPreorderDetails() != null) continue;
+            if (best == null || o.getPriceAmountMicros() < best.getPriceAmountMicros()) best = o;
+        }
+        return best;
+    }
+
     private void summarise() {
-        OneTimePurchaseOfferDetails offer = item == null ? null : item.getOneTimePurchaseOfferDetails();
+        OneTimePurchaseOfferDetails offer = offer();
         try {
             summary = new JSONObject().put("owned", kept.getBoolean(ITEM, false)).put("pending", pending)
                     .put("price", offer == null ? "" : offer.getFormattedPrice()).put("note", note.isEmpty() ? priceNote : note).toString();

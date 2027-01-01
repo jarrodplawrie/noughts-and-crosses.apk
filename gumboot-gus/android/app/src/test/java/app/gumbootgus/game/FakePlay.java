@@ -17,6 +17,13 @@ class FakePlay extends BillingClient {
     boolean sells = true, pricesFail;
     List<String> owned = new ArrayList<>(), acknowledged = new ArrayList<>();
     int shown, closed;
+    BillingFlowParams asked;
+    /** What is on offer, each as Google Play sends it. With none, only the older single price is sent. */
+    String offers = offer(4990000, "offer", "");
+
+    static String offer(int micros, String token, String more) {
+        return "{\"priceAmountMicros\":" + micros + ",\"priceCurrencyCode\":\"AUD\",\"formattedPrice\":\"$" + micros / 1000000 + "." + micros / 10000 % 100 + "\",\"offerIdToken\":\"" + token + "\"" + more + "}";
+    }
 
     static String purchase(String product, int state, boolean acknowledged) {
         return "{\"orderId\":\"GPA.1\",\"packageName\":\"app.gumbootgus.game\",\"productId\":\"" + product + "\",\"purchaseTime\":1,\"purchaseState\":"
@@ -44,16 +51,16 @@ class FakePlay extends BillingClient {
         if (sells && !pricesFail) found.add(details());
         l.onProductDetailsResponse(result(pricesFail ? BillingResponseCode.NETWORK_ERROR : code), QueryProductDetailsResult.create(found, Collections.emptyList()));
     }
-    @Override public BillingResult launchBillingFlow(Activity a, BillingFlowParams p) { shown++; return result(flow); }
+    @Override public BillingResult launchBillingFlow(Activity a, BillingFlowParams p) { shown++; asked = p; return result(flow); }
     @Override public void acknowledgePurchase(AcknowledgePurchaseParams p, AcknowledgePurchaseResponseListener l) { acknowledged.add(p.getPurchaseToken()); l.onAcknowledgePurchaseResponse(result(code)); }
 
     /** As Google Play sends it. Its constructor is the library's own. */
-    private static ProductDetails details() {
+    private ProductDetails details() {
         try {
             java.lang.reflect.Constructor<ProductDetails> c = ProductDetails.class.getDeclaredConstructor(String.class);
             c.setAccessible(true);
             return c.newInstance("{\"productId\":\"" + Shop.ITEM + "\",\"type\":\"inapp\",\"title\":\"Full game\",\"name\":\"Full game\",\"description\":\"d\",\"skuDetailsToken\":\"s\","
-                    + "\"oneTimePurchaseOfferDetails\":{\"priceAmountMicros\":4990000,\"priceCurrencyCode\":\"AUD\",\"formattedPrice\":\"$4.99\",\"offerIdToken\":\"offer\"}}");
+                    + "\"oneTimePurchaseOfferDetails\":" + offer(4990000, "offer", "") + (offers.isEmpty() ? "" : ",\"oneTimePurchaseOfferDetailsList\":[" + offers + "]") + "}");
         } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
     }
 
